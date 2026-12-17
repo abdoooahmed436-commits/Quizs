@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quiz Master 2.0</title>
+    <title>Quiz Master 2.2</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -42,7 +42,7 @@
                 <div class="w-20 h-20 bg-amber-100 text-amber-800 rounded-2xl flex items-center justify-center mx-auto mb-6 text-3xl font-black shadow-inner">
                     QM
                 </div>
-                <h1 class="text-3xl font-black mb-2 text-stone-900">Quiz Master 2.0</h1>
+                <h1 class="text-3xl font-black mb-2 text-stone-900">Quiz Master 2.2</h1>
                 <p class="text-amber-800/80 mb-8 text-sm">منصة الاختبارات الذكية بتصميم دافئ ومريح</p>
                 
                 <div class="space-y-4">
@@ -55,6 +55,7 @@
                 </div>
             </div>
         </section>
+
         <!-- 2. شاشة مصادقة الطالب -->
         <section id="studentAuthScreen" class="hidden-section flex flex-col items-center justify-center min-h-[80vh]">
             <div class="bg-cardBg p-8 rounded-3xl shadow-xl border border-amber-100 max-w-md w-full">
@@ -115,6 +116,7 @@
                 </form>
             </div>
         </section>
+
         <!-- 4. لوحة تحكم الطالب -->
         <section id="studentDashboard" class="hidden-section space-y-6">
             <header class="flex justify-between items-center bg-cardBg p-5 rounded-2xl border border-amber-100 shadow-sm">
@@ -224,9 +226,16 @@
                 <h3 class="text-base font-bold text-stone-900">الاختبارات المنشورة الحالية</h3>
                 <div id="adminActiveExamsList" class="space-y-3"></div>
             </div>
-            <div id="adminPanelArchived" class="hidden-section bg-cardBg p-6 rounded-3xl border border-amber-100 shadow-sm space-y-4">
-                <h3 class="text-base font-bold text-stone-900">أرشيف الاختبارات المنتهية</h3>
+            <div id="adminPanelArchived" class="hidden-section bg-cardBg p-6 rounded-3xl border border-amber-100 shadow-sm space-y-6">
+                <div class="flex flex-wrap justify-between items-center gap-2 border-b border-amber-50 pb-3">
+                    <h3 class="text-base font-bold text-stone-900">أرشيف الاختبارات المنتهية</h3>
+                    <button type="button" onclick="deleteAllArchivedExams()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition shadow-sm">مسح جميع الاختبارات المنتهية</button>
+                </div>
                 <div id="adminArchivedExamsList" class="space-y-3"></div>
+                <div class="border-t border-amber-100 pt-5 space-y-3">
+                    <h4 class="text-base font-bold text-stone-900">تحليل درجات الطلاب في كل الامتحانات</h4>
+                    <div id="adminStudentsAnalyticsList" class="space-y-3"></div>
+                </div>
             </div>
             <div id="adminPanelGrading" class="hidden-section bg-cardBg p-6 rounded-3xl border border-amber-100 shadow-sm space-y-4">
                 <h3 class="text-base font-bold text-stone-900">إجابات وتسليمات الطلاب المعلقة (تحتاج تصحيح)</h3>
@@ -235,7 +244,7 @@
         </section>
     </main>
     <footer class="text-center py-4 text-xs text-amber-800 border-t border-amber-100 bg-white">
-        Quiz Master 2.0 &copy; 2026 - جميع الحقوق محفوظة
+        Quiz Master 2.2 &copy; 2026 - جميع الحقوق محفوظة
     </footer>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -252,7 +261,8 @@
             set, 
             get, 
             push, 
-            update 
+            update,
+            remove
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
         const firebaseConfig = {
@@ -282,7 +292,7 @@
             const toast = document.getElementById('toast');
             if(!toast) return;
             toast.textContent = message;
-            toast.className = `fixed top-5 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-2xl shadow-xl text-white font-semibold transition-all duration-300 ${isError ? 'bg-rose-700' : 'bg-amber-700'}`;
+            toast.className = `fixed top-5 left-1/2 transform -translate-x-1/2 z-50 hidden px-6 py-3 rounded-2xl shadow-xl text-white font-semibold transition-all duration-300 ${isError ? 'bg-rose-700' : 'bg-amber-700'}`;
             toast.classList.remove('hidden');
             setTimeout(() => toast.classList.add('hidden'), 4000);
         }
@@ -319,6 +329,7 @@
                     if (window.loadAdminActiveExams) window.loadAdminActiveExams();
                     if (window.loadAdminArchivedExams) window.loadAdminArchivedExams();
                     if (window.loadAdminSubmissions) window.loadAdminSubmissions();
+                    if (window.loadAdminStudentsAnalytics) window.loadAdminStudentsAnalytics();
                 } else {
                     const userRef = ref(db, 'qm2Users/' + user.uid);
                     const snapshot = await get(userRef);
@@ -393,6 +404,7 @@
             showSection('homeScreen');
             showToast("تم تسجيل الخروج بنجاح.");
         }
+
         window.switchStudentPanel = function(panel) {
             if(panel === 'availableExams') {
                 document.getElementById('panelAvailableExams').classList.remove('hidden-section');
@@ -417,6 +429,10 @@
             });
             document.getElementById(`adminPanel${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.remove('hidden-section');
             document.getElementById(`adminTab${tab.charAt(0).toUpperCase() + tab.slice(1)}Btn`).className = "py-3 px-2 text-xs font-bold rounded-xl bg-amber-700 text-white transition shadow-sm";
+            if(tab === 'archived') {
+                loadAdminArchivedExams();
+                loadAdminStudentsAnalytics();
+            }
         }
 
         window.toggleQuestionInputs = function() {
@@ -584,18 +600,128 @@
             if(!listEl) return;
             listEl.innerHTML = '';
 
-            if(!snapshot.exists()) return;
+            if(!snapshot.exists()) {
+                listEl.innerHTML = '<p class="text-xs text-amber-800">لا توجد اختبارات منتهية حالياً.</p>';
+                return;
+            }
 
+            let count = 0;
             snapshot.forEach(childSnap => {
                 const exam = childSnap.val();
+                const examId = childSnap.key;
                 if(exam.status === 'archived') {
+                    count++;
                     listEl.innerHTML += `
-                        <div class="p-4 bg-amber-50/40 rounded-2xl border border-amber-200">
-                            <h4 class="font-bold text-sm text-stone-900">${exam.title} (منتهي)</h4>
-                            <p class="text-xs text-amber-800">تم الأرشفة بنجاح مع الاحتفاظ بكافة الإجابات والنتائج.</p>
+                        <div class="p-4 bg-amber-50/40 rounded-2xl border border-amber-200 flex justify-between items-center gap-3">
+                            <div>
+                                <h4 class="font-bold text-sm text-stone-900">${exam.title} (منتهي)</h4>
+                                <p class="text-xs text-amber-800">المدة: ${exam.duration} دقيقة • تم الأرشفة.</p>
+                            </div>
+                            <button type="button" onclick="deleteSingleArchivedExam('${examId}')" class="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-bold rounded-xl border border-rose-200 transition">مسح</button>
                         </div>
                     `;
                 }
+            });
+
+            if(count === 0) {
+                listEl.innerHTML = '<p class="text-xs text-amber-800">لا توجد اختبارات منتهية حالياً.</p>';
+            }
+        }
+
+        window.deleteSingleArchivedExam = async function(examId) {
+            if(!confirm("هل أنت متأكد من مسح هذا الاختبار المنتهي؟")) return;
+            await remove(ref(db, `qm2Exams/${examId}`));
+            await remove(ref(db, `qm2AnswerKeys/${examId}`));
+            showToast("تم مسح الاختبار المنتهي.");
+            loadAdminArchivedExams();
+        }
+
+        window.deleteAllArchivedExams = async function() {
+            if(!confirm("سيتم مسح جميع الاختبارات المنتهية، هل أنت متأكد؟")) return;
+            const snapshot = await get(ref(db, 'qm2Exams'));
+            if(!snapshot.exists()) return;
+            const tasks = [];
+            snapshot.forEach(childSnap => {
+                if(childSnap.val().status === 'archived') {
+                    const id = childSnap.key;
+                    tasks.push(remove(ref(db, `qm2Exams/${id}`)));
+                    tasks.push(remove(ref(db, `qm2AnswerKeys/${id}`)));
+                }
+            });
+            await Promise.all(tasks);
+            showToast("تم مسح جميع الاختبارات المنتهية بنجاح!");
+            loadAdminArchivedExams();
+        }
+
+        window.loadAdminStudentsAnalytics = async function() {
+            const subsSnap = await get(ref(db, 'qm2Submissions'));
+            const examsSnap = await get(ref(db, 'qm2Exams'));
+            const listEl = document.getElementById('adminStudentsAnalyticsList');
+            if(!listEl) return;
+            listEl.innerHTML = '';
+
+            if(!subsSnap.exists()) {
+                listEl.innerHTML = '<p class="text-xs text-amber-800">لا توجد نتائج طلابية بعد.</p>';
+                return;
+            }
+
+            const exams = examsSnap.exists() ? examsSnap.val() : {};
+            const studentsMap = {};
+
+            subsSnap.forEach(subSnap => {
+                const sub = subSnap.val();
+                const sid = sub.studentId || 'unknown';
+                if(!studentsMap[sid]) {
+                    studentsMap[sid] = {
+                        name: sub.studentName || 'طالب',
+                        exams: [],
+                        earned: 0,
+                        possible: 0
+                    };
+                }
+                const exam = exams[sub.examId] || { questions: [] };
+                let totalPossible = 0;
+                if(Array.isArray(exam.questions)) {
+                    exam.questions.forEach(q => totalPossible += Number(q.degree || 0));
+                }
+                if(!totalPossible && sub.totalMcqPossible) totalPossible = Number(sub.totalMcqPossible);
+
+                const finalScore = Number(sub.mcqScore || 0) + Number(sub.essayScore || 0);
+                const pct = totalPossible > 0 ? Math.round((finalScore / totalPossible) * 100) : 0;
+
+                studentsMap[sid].earned += finalScore;
+                studentsMap[sid].possible += totalPossible;
+                studentsMap[sid].exams.push({
+                    title: sub.examTitle || 'اختبار',
+                    score: finalScore,
+                    total: totalPossible,
+                    pct,
+                    status: sub.status || ''
+                });
+            });
+
+            Object.values(studentsMap).forEach(st => {
+                const overallPct = st.possible > 0 ? Math.round((st.earned / st.possible) * 100) : 0;
+                const rows = st.exams.map(e => `
+                    <div class="flex flex-wrap justify-between items-center gap-2 p-2.5 bg-white rounded-xl border border-amber-100 text-xs">
+                        <span class="font-bold text-stone-900">${e.title}</span>
+                        <span class="text-amber-800 font-bold">الدرجة: ${e.score} / ${e.total} (${e.pct}%)</span>
+                        <span class="text-stone-600">${e.status}</span>
+                    </div>
+                `).join('');
+
+                listEl.innerHTML += `
+                    <div class="p-4 bg-amber-50/40 rounded-2xl border border-amber-200 space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <h5 class="font-black text-sm text-stone-900">${st.name}</h5>
+                            <div class="flex gap-2 text-xs font-bold">
+                                <span class="px-3 py-1 bg-white rounded-xl border border-amber-200 text-stone-900">المجموع: ${st.earned} / ${st.possible}</span>
+                                <span class="px-3 py-1 bg-amber-100 rounded-xl text-amber-900">النسبة الكلية: ${overallPct}%</span>
+                            </div>
+                        </div>
+                        <div class="space-y-2">${rows}</div>
+                    </div>
+                `;
             });
         }
 
@@ -797,6 +923,7 @@
         window.loadStudentResults = async function() {
             const subsSnap = await get(ref(db, 'qm2Submissions'));
             const examsSnap = await get(ref(db, 'qm2Exams'));
+            const keysSnap = await get(ref(db, 'qm2AnswerKeys'));
             const listEl = document.getElementById('studentResultsList');
             if(!listEl) return;
             listEl.innerHTML = '';
@@ -807,17 +934,35 @@
             }
 
             const exams = examsSnap.val();
+            const allKeys = keysSnap.exists() ? keysSnap.val() : {};
 
             subsSnap.forEach(childSnap => {
                 const sub = childSnap.val();
                 const subId = childSnap.key;
                 if(sub.studentId === currentUser.uid) {
                     const exam = exams[sub.examId] || { questions: [] };
+                    const examKeys = allKeys[sub.examId] || {};
                     
                     let totalPossible = 0;
-                    exam.questions.forEach(q => totalPossible += Number(q.degree || 0));
+                    let correctCount = 0;
+                    let wrongCount = 0;
+                    if(Array.isArray(exam.questions)) {
+                        exam.questions.forEach((q, idx) => {
+                            totalPossible += Number(q.degree || 0);
+                            const ans = sub.studentAnswers ? sub.studentAnswers[idx] : undefined;
+                            if(q.type === 'mcq') {
+                                const correctIdx = examKeys[idx] ? examKeys[idx].correctIndex : null;
+                                if(ans !== null && ans !== undefined && ans === correctIdx) correctCount++;
+                                else wrongCount++;
+                            } else if(sub.status === 'تم التصحيح') {
+                                const eScore = (sub.essayScores && sub.essayScores[idx] !== undefined) ? Number(sub.essayScores[idx]) : 0;
+                                if(eScore >= Number(q.degree || 0) / 2 && Number(q.degree || 0) > 0) correctCount++;
+                                else wrongCount++;
+                            }
+                        });
+                    }
                     
-                    const finalTotal = sub.mcqScore + (sub.essayScore || 0);
+                    const finalTotal = Number(sub.mcqScore || 0) + Number(sub.essayScore || 0);
                     const percentage = totalPossible > 0 ? Math.round((finalTotal / totalPossible) * 100) : 0;
 
                     const isFullyGraded = (sub.status === 'تم التصحيح');
@@ -828,11 +973,12 @@
                                 <h4 class="font-bold text-sm text-stone-900">${sub.examTitle}</h4>
                                 <span class="px-3 py-1 text-xs font-bold rounded-xl ${isFullyGraded ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-orange-50 text-orange-800 border border-orange-200'}">${sub.status}</span>
                             </div>
-                            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 py-2 bg-amber-50/40 p-3 rounded-xl border border-amber-100 text-xs text-center font-bold text-stone-900">
-                                <div>الدرجة الكلية: <span class="text-amber-700">${finalTotal} / ${totalPossible}</span></div>
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 py-2 bg-amber-50/40 p-3 rounded-xl border border-amber-100 text-xs text-center font-bold text-stone-900">
                                 <div>النسبة المئوية: <span class="text-orange-700">${percentage}%</span></div>
-                                <div>اختيار متعدد: <span class="text-amber-800">${sub.mcqScore}</span></div>
-                                <div>المقالي: <span class="text-orange-800">${sub.essayScore || 0}</span></div>
+                                <div>الأسئلة الصحيحة: <span class="text-emerald-700">${correctCount}</span></div>
+                                <div>الأسئلة الخاطئة: <span class="text-rose-700">${wrongCount}</span></div>
+                                <div>درجة الطالب: <span class="text-amber-700">${finalTotal}</span></div>
+                                <div class="col-span-2 sm:col-span-1">الدرجة الكلية: <span class="text-stone-900">${totalPossible}</span></div>
                             </div>
                             ${isFullyGraded ? 
                                 `<button type="button" onclick="openStudentReview('${sub.examId}', '${subId}')" class="w-full py-2.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold rounded-xl transition shadow-sm">مراجعة الإجابات والأخطاء وتفاصيل الدرجات 🔍</button>` :
@@ -859,29 +1005,34 @@
             const container = document.getElementById('studentReviewContainer');
             container.innerHTML = '';
 
-            let correctMCQ = 0;
-            let wrongMCQ = 0;
-            let unAnswered = 0;
+            let correctCount = 0;
+            let wrongCount = 0;
+            let totalPossible = 0;
 
             exam.questions.forEach((q, idx) => {
+                totalPossible += Number(q.degree || 0);
                 let studentAns = sub.studentAnswers[idx];
                 if(q.type === 'mcq') {
                     let correctIdx = answerKeys[idx] ? answerKeys[idx].correctIndex : null;
-                    if(studentAns === null || studentAns === undefined || studentAns === "") unAnswered++;
-                    else if(studentAns === correctIdx) correctMCQ++;
-                    else wrongMCQ++;
+                    if(studentAns !== null && studentAns !== undefined && studentAns === correctIdx) correctCount++;
+                    else wrongCount++;
                 } else {
-                    if(!studentAns || studentAns.trim() === "") unAnswered++;
+                    let eScore = (sub.essayScores && sub.essayScores[idx] !== undefined) ? Number(sub.essayScores[idx]) : 0;
+                    if(eScore >= Number(q.degree || 0) / 2 && Number(q.degree || 0) > 0) correctCount++;
+                    else wrongCount++;
                 }
             });
 
-            let totalQ = exam.questions.length;
+            const finalTotal = Number(sub.mcqScore || 0) + Number(sub.essayScore || 0);
+            const percentage = totalPossible > 0 ? Math.round((finalTotal / totalPossible) * 100) : 0;
+
             container.innerHTML += `
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-cardBg p-4 rounded-2xl border border-amber-100 shadow-sm text-center">
-                    <div class="p-3 bg-amber-50/40 border border-amber-100 rounded-xl"><div class="text-xs text-amber-800">إجمالي الأسئلة</div><div class="text-lg font-black text-stone-900">${totalQ}</div></div>
-                    <div class="p-3 bg-emerald-50 border border-emerald-100 rounded-xl"><div class="text-xs text-emerald-800">إجابات صحيحة (MCQ)</div><div class="text-lg font-black text-emerald-700">${correctMCQ}</div></div>
-                    <div class="p-3 bg-rose-50 border border-rose-100 rounded-xl"><div class="text-xs text-rose-800">إجابات خاطئة (MCQ)</div><div class="text-lg font-black text-rose-700">${wrongMCQ}</div></div>
-                    <div class="p-3 bg-orange-50 border border-orange-100 rounded-xl"><div class="text-xs text-orange-800">غير محلولة / مقالي</div><div class="text-lg font-black text-orange-700">${unAnswered}</div></div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-cardBg p-4 rounded-2xl border border-amber-100 shadow-sm text-center">
+                    <div class="p-3 bg-orange-50 border border-orange-100 rounded-xl"><div class="text-xs text-orange-800">النسبة المئوية</div><div class="text-lg font-black text-orange-700">${percentage}%</div></div>
+                    <div class="p-3 bg-emerald-50 border border-emerald-100 rounded-xl"><div class="text-xs text-emerald-800">الأسئلة الصحيحة</div><div class="text-lg font-black text-emerald-700">${correctCount}</div></div>
+                    <div class="p-3 bg-rose-50 border border-rose-100 rounded-xl"><div class="text-xs text-rose-800">الأسئلة الخاطئة</div><div class="text-lg font-black text-rose-700">${wrongCount}</div></div>
+                    <div class="p-3 bg-amber-50 border border-amber-100 rounded-xl"><div class="text-xs text-amber-800">درجة الطالب</div><div class="text-lg font-black text-amber-700">${finalTotal}</div></div>
+                    <div class="p-3 bg-amber-50/40 border border-amber-100 rounded-xl col-span-2 sm:col-span-1"><div class="text-xs text-stone-700">الدرجة الكلية</div><div class="text-lg font-black text-stone-900">${totalPossible}</div></div>
                 </div>
             `;
 
@@ -1040,6 +1191,7 @@
 
             showToast("تم حفظ التصحيح وتحديث النتيجة للطالب بنجاح!");
             loadAdminSubmissions();
+            loadAdminStudentsAnalytics();
         }
     </script>
 </body>
