@@ -136,10 +136,58 @@
         .exam-q-card:hover {
             box-shadow: 0 12px 30px rgba(2, 132, 199, 0.10);
         }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #certificateModal, #certificateModal * {
+                visibility: visible;
+            }
+            #certificateModal {
+                position: fixed;
+                inset: 0;
+                background: #ffffff !important;
+                padding: 0 !important;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-sky-600 selection:text-white">
     <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden px-6 py-3 rounded-2xl shadow-xl text-white font-semibold transition-all duration-300"></div>
+
+    <!-- نافذة شهادة التقدير -->
+    <div id="certificateModal" class="hidden-section fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white max-w-2xl w-full rounded-[28px] border-4 border-amber-500/70 shadow-2xl p-6 sm:p-8 space-y-6 text-center relative">
+            <div class="flex justify-between items-center print:hidden">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-black">🏆 تفوق أكاديمي (90%+)</span>
+                <button type="button" onclick="closeCertificateModal()" class="text-xs font-bold text-slate-500 hover:text-rose-600">إغلاق ✕</button>
+            </div>
+
+            <div class="border-2 border-dashed border-sky-200 rounded-2xl p-6 sm:p-8 bg-gradient-to-b from-sky-50/50 to-amber-50/40 space-y-4">
+                <p class="text-xs font-black tracking-widest text-sky-800">Quiz Master 2.2</p>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900">شهادة تقدير وتفوق</h2>
+                <p class="text-sm text-slate-600">تُمنح هذه الشهادة بكل فخر للطالب</p>
+                <div id="certStudentName" class="text-2xl sm:text-3xl font-black text-amber-700 py-1">اسم الطالب</div>
+                <p class="text-sm text-slate-700 leading-relaxed">
+                    لحصوله على تقدير مشرّف في اختبار
+                    <span id="certExamTitle" class="font-black text-slate-900">اسم الاختبار</span>
+                    بنسبة
+                    <span id="certPct" class="font-black text-emerald-700">0%</span>
+                    (<span id="certScore" class="font-black text-sky-800">0 / 0</span>)
+                </p>
+                <div class="pt-4 flex flex-wrap justify-between items-center gap-3 text-xs font-bold text-slate-500 border-t border-slate-200/80">
+                    <span>التاريخ: <span id="certDate" class="text-slate-800">--</span></span>
+                    <span>الاعتماد: <span class="text-slate-800">عبدالرحمن احمد</span></span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3 print:hidden">
+                <button type="button" onclick="window.print()" class="px-6 py-3 bg-slate-900 hover:bg-black text-white text-xs font-black rounded-xl transition">طباعة / حفظ PDF 🖨️</button>
+                <button type="button" onclick="closeCertificateModal()" class="px-6 py-3 bg-amber-700 hover:bg-amber-800 text-white text-xs font-black rounded-xl transition">تم</button>
+            </div>
+        </div>
+    </div>
 
     <main class="flex-grow container mx-auto px-4 py-6 max-w-5xl">
 
@@ -148,7 +196,7 @@
             <div class="bg-cardBg p-8 rounded-3xl shadow-xl border border-sky-100 max-w-md w-full">
                 <div class="w-20 h-20 bg-sky-50 text-sky-800 border border-sky-200 rounded-2xl flex items-center justify-center mx-auto mb-6 text-3xl font-black shadow-inner">QM</div>
                 <h1 class="text-3xl font-black mb-2 text-slate-900">Quiz Master 2.2</h1>
-                <p class="text-sky-800/80 mb-8 text-sm">موقع امتحانات من صنع عبدالرحمن أحمد ❤️</p>
+                <p class="text-sky-800/80 mb-8 text-sm font-bold">موقع امتحانات من صنع عبدالرحمن احمد</p>
                 <div class="space-y-4">
                     <button type="button" onclick="showSection('studentAuthScreen')" class="w-full py-3.5 px-4 bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-2xl transition shadow-lg shadow-amber-700/20 flex items-center justify-center gap-2">
                         <span>تسجيل / دخول كطالب</span>
@@ -184,7 +232,7 @@
                 </form>
                 <form id="studentRegisterForm" onsubmit="handleStudentRegister(event)" class="space-y-4 hidden-section">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم (يظهر في النتائج والشهادات)</label>
                         <input type="text" id="studentRegName" required class="w-full px-4 py-3 bg-sky-50/40 border border-sky-200 rounded-xl focus:outline-none focus:border-sky-600 text-slate-900 text-sm">
                     </div>
                     <div>
@@ -244,7 +292,7 @@
             <div id="panelStudentResults" class="hidden-section space-y-4">
                 <div class="flex flex-wrap justify-between items-center gap-2">
                     <h3 class="text-base font-black text-slate-900">سجل الاختبارات والنتائج</h3>
-                    <span class="text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200 px-3 py-1 rounded-xl">آخر 5 نتائج</span>
+                    <span class="text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200 px-3 py-1 rounded-xl">آخر 5 نتائج • شهادة تقدير لـ 90%+ 🏆</span>
                 </div>
                 <div id="studentResultsList" class="space-y-3"></div>
             </div>
@@ -381,13 +429,13 @@
     </main>
 
     <footer class="text-center py-4 text-xs text-sky-900/80 border-t border-sky-100 bg-white/80 space-y-1.5">
-    <div>Quiz Master 2.2 &copy; 2026 - جميع الحقوق محفوظة</div>
-    <div class="flex items-center justify-center gap-4 font-bold">
-        <a href="https://www.tiktok.com/@ab.11012" target="_blank" rel="noopener noreferrer" class="text-slate-900 hover:text-sky-700 transition">تيك توك</a>
-        <span class="text-slate-300">|</span>
-        <a href="https://wa.me/201288351370" target="_blank" rel="noopener noreferrer" class="text-emerald-700 hover:text-emerald-800 transition">واتساب</a>
-    </div>
-</footer>
+        <div>Quiz Master 2.2 &copy; 2026 - موقع امتحانات من صنع عبدالرحمن احمد</div>
+        <div class="flex items-center justify-center gap-4 font-bold">
+            <a href="https://www.tiktok.com/@USERNAME" target="_blank" rel="noopener noreferrer" class="text-slate-900 hover:text-sky-700 transition">تيك توك</a>
+            <span class="text-slate-300">|</span>
+            <a href="https://wa.me/2012883XXXXXX" target="_blank" rel="noopener noreferrer" class="text-emerald-700 hover:text-emerald-800 transition">واتساب</a>
+        </div>
+    </footer>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -435,6 +483,7 @@
 
         const state = {
             currentUser: null,
+            currentUserName: "",
             draftQuestions: [],
             activeExamId: null,
             activeExamTotalQuestions: 0,
@@ -442,7 +491,9 @@
             isSubmitting: false,
             studentSubsUnsub: null,
             cachedExams: {},
-            cachedKeys: {}
+            cachedKeys: {},
+            cachedUsers: {},
+            cachedSubmissions: {}
         };
 
         const toNum = (val, fallback = 0) => {
@@ -465,6 +516,24 @@
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;");
+        }
+
+        function resolveStudentName(uid, fallbackName, fallbackEmail) {
+            if (uid && state.currentUser && uid === state.currentUser.uid && state.currentUserName) {
+                return state.currentUserName;
+            }
+            const profileName = uid ? state.cachedUsers?.[uid]?.name : "";
+            if (profileName && String(profileName).trim()) return String(profileName).trim();
+
+            const cleanFallback = String(fallbackName || "").trim();
+            if (cleanFallback && !cleanFallback.includes("@")) return cleanFallback;
+
+            const sourceEmail = cleanFallback.includes("@") ? cleanFallback : String(fallbackEmail || "").trim();
+            if (sourceEmail.includes("@")) {
+                const prefix = sourceEmail.split("@")[0].replace(/[._-]+/g, " ").trim();
+                if (prefix) return prefix;
+            }
+            return "طالب";
         }
 
         function getSubmissionQuestions(sub, exam) {
@@ -521,6 +590,37 @@
             return { graded, totalPossible, finalScore, pct, correct, wrong };
         }
 
+        window.openCertificateModal = function (subId) {
+            const sub = state.cachedSubmissions?.[subId];
+            if (!sub) return;
+
+            const exam = state.cachedExams?.[sub.examId] || {};
+            const keys = state.cachedKeys?.[sub.examId] || {};
+            const { graded, totalPossible, finalScore, pct } = computeSubmissionStats(sub, exam, keys);
+
+            if (!graded || pct < 90) {
+                showToast("شهادة التقدير متاحة للامتحانات المصححة الحاصلة على 90% فأكثر.", true);
+                return;
+            }
+
+            const studentName = resolveStudentName(sub.studentId, sub.studentName, sub.studentEmail);
+            const examTitle = sub.examTitle || exam.title || "اختبار";
+            const dateText = sub.submittedAt
+                ? new Date(sub.submittedAt).toLocaleDateString("ar-EG")
+                : new Date().toLocaleDateString("ar-EG");
+
+            document.getElementById("certStudentName").textContent = studentName;
+            document.getElementById("certExamTitle").textContent = examTitle;
+            document.getElementById("certPct").textContent = `${pct}%`;
+            document.getElementById("certScore").textContent = `${finalScore} / ${totalPossible}`;
+            document.getElementById("certDate").textContent = dateText;
+            document.getElementById("certificateModal").classList.remove("hidden-section");
+        };
+
+        window.closeCertificateModal = function () {
+            document.getElementById("certificateModal")?.classList.add("hidden-section");
+        };
+
         window.showToast = function (message, isError = false) {
             const toast = document.getElementById("toast");
             if (!toast) return;
@@ -573,6 +673,7 @@
             const subsRef = ref(db, "qm2Submissions");
             state.studentSubsUnsub = onValue(subsRef, async (snap) => {
                 if (!state.currentUser || state.currentUser.uid !== uid) return;
+                state.cachedSubmissions = snap.exists() ? snap.val() : {};
                 try {
                     const examsSnap = await get(ref(db, "qm2Exams"));
                     state.cachedExams = examsSnap.exists() ? examsSnap.val() : {};
@@ -590,12 +691,17 @@
             stopStudentListener();
             if (!user) {
                 state.currentUser = null;
+                state.currentUserName = "";
                 return;
             }
             state.currentUser = user;
             const isAdmin = user.uid === ADMIN_UID || user.email === ADMIN_EMAIL;
 
             if (isAdmin) {
+                try {
+                    const usersSnap = await get(ref(db, "qm2Users"));
+                    state.cachedUsers = usersSnap.exists() ? usersSnap.val() : {};
+                } catch (_) {}
                 showSection("adminDashboard");
                 await Promise.all([
                     loadAdminActiveExams(),
@@ -607,10 +713,13 @@
             }
 
             const profileSnap = await get(ref(db, `qm2Users/${user.uid}`));
-            const displayName = profileSnap.exists() && profileSnap.val().name
-                ? profileSnap.val().name
-                : user.email;
-            document.getElementById("studentWelcomeName").textContent = `أهلاً بك، ${displayName}`;
+            const profile = profileSnap.exists() ? profileSnap.val() : {};
+            if (profile.name) {
+                state.cachedUsers[user.uid] = profile;
+            }
+            const resolvedName = resolveStudentName(user.uid, profile.name, user.email);
+            state.currentUserName = resolvedName;
+            document.getElementById("studentWelcomeName").textContent = `أهلاً بك، ${resolvedName}`;
             showSection("studentDashboard");
             startStudentListener(user.uid);
         });
@@ -620,6 +729,10 @@
             const name = document.getElementById("studentRegName").value.trim();
             const email = document.getElementById("studentRegEmail").value.trim();
             const password = document.getElementById("studentRegPassword").value;
+            if (!name) {
+                showToast("الرجاء إدخال اسم المستخدم!", true);
+                return;
+            }
             try {
                 const cred = await createUserWithEmailAndPassword(auth, email, password);
                 await set(ref(db, `qm2Users/${cred.user.uid}`), {
@@ -627,6 +740,9 @@
                     email,
                     createdAt: new Date().toISOString()
                 });
+                state.currentUserName = name;
+                state.cachedUsers[cred.user.uid] = { name, email };
+                document.getElementById("studentWelcomeName").textContent = `أهلاً بك، ${name}`;
                 showToast("تم إنشاء الحساب بنجاح!");
             } catch (err) {
                 showToast("خطأ في التسجيل: " + err.message, true);
@@ -681,6 +797,7 @@
                 : "flex-1 py-2.5 text-xs font-black rounded-xl text-slate-700 transition";
 
             const subsSnap = await get(ref(db, "qm2Submissions"));
+            state.cachedSubmissions = subsSnap.exists() ? subsSnap.val() : {};
             try {
                 const examsSnap = await get(ref(db, "qm2Exams"));
                 state.cachedExams = examsSnap.exists() ? examsSnap.val() : {};
@@ -904,10 +1021,13 @@
         };
 
         window.loadAdminStudentsAnalytics = async function () {
-            const [subsSnap, examsSnap] = await Promise.all([
+            const [subsSnap, examsSnap, usersSnap] = await Promise.all([
                 get(ref(db, "qm2Submissions")),
-                get(ref(db, "qm2Exams"))
+                get(ref(db, "qm2Exams")),
+                get(ref(db, "qm2Users"))
             ]);
+            if (usersSnap.exists()) state.cachedUsers = usersSnap.val();
+
             const el = document.getElementById("adminStudentsAnalyticsList");
             if (!el) return;
             el.innerHTML = "";
@@ -922,8 +1042,9 @@
             subsSnap.forEach((child) => {
                 const sub = child.val();
                 const sid = sub.studentId || "unknown";
+                const resolvedName = resolveStudentName(sid, sub.studentName, sub.studentEmail);
                 if (!students[sid]) {
-                    students[sid] = { name: sub.studentName || "طالب", earned: 0, possible: 0, items: [] };
+                    students[sid] = { name: resolvedName, earned: 0, possible: 0, items: [] };
                 }
                 const exam = exams[sub.examId] || {};
                 const questions = getSubmissionQuestions(sub, exam);
@@ -1040,6 +1161,7 @@
                 const { graded, totalPossible, finalScore, pct, correct, wrong } = computeSubmissionStats(sub, exam, keys);
                 const ringColor = graded ? (pct >= 50 ? "#0284c7" : "#e11d48") : "#f59e0b";
                 const degAngle = graded ? pct * 3.6 : 180;
+                const studentDisplayName = resolveStudentName(sub.studentId, sub.studentName, sub.studentEmail);
 
                 return `
                     <div class="p-5 glass-card rounded-[24px] space-y-4">
@@ -1051,6 +1173,7 @@
                                 </div>
                                 <div>
                                     <h4 class="font-black text-base text-slate-900">${escapeHtml(sub.examTitle || exam.title || "اختبار")}</h4>
+                                    <p class="text-[11px] font-bold text-slate-500">الطالب: ${escapeHtml(studentDisplayName)}</p>
                                     <span class="inline-block mt-1 px-3 py-1 text-xs font-bold rounded-xl ${graded ? "bg-sky-50 text-sky-800 border border-sky-200" : "bg-amber-50 text-amber-800 border border-amber-200"}">${graded ? "تم التصحيح" : escapeHtml(sub.status || "في انتظار التصحيح")}</span>
                                 </div>
                             </div>
@@ -1062,7 +1185,10 @@
                             </div>
                         </div>
                         ${graded
-                            ? `<button type="button" onclick="openStudentReview('${sub.examId}','${subId}')" class="w-full py-2.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-black rounded-xl transition shadow-sm">مراجعة الإجابات والأخطاء وتفاصيل الدرجات 🔍</button>`
+                            ? `<div class="grid grid-cols-1 ${pct >= 90 ? "sm:grid-cols-2" : ""} gap-2.5">
+                                <button type="button" onclick="openStudentReview('${sub.examId}','${subId}')" class="w-full py-2.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-black rounded-xl transition shadow-sm">مراجعة الإجابات والأخطاء وتفاصيل الدرجات 🔍</button>
+                                ${pct >= 90 ? `<button type="button" onclick="openCertificateModal('${subId}')" class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black rounded-xl transition shadow-sm">عرض شهادة التقدير 🏆</button>` : ""}
+                               </div>`
                             : `<div class="p-3 bg-amber-50 rounded-2xl border border-amber-200 flex items-center justify-center gap-3 text-xs font-bold text-amber-900"><div class="waiting-dots"><span></span><span></span><span></span></div><span>جارٍ تصحيح الاختبار من قِبل الأدمن...</span></div>`
                         }
                     </div>
@@ -1189,11 +1315,12 @@
                     if (keysSnap.exists()) keys = keysSnap.val();
                 } catch (_) {}
 
-                let studentName = state.currentUser.email;
+                let profileName = "";
                 try {
                     const userSnap = await get(ref(db, `qm2Users/${state.currentUser.uid}`));
-                    if (userSnap.exists() && userSnap.val().name) studentName = userSnap.val().name;
+                    if (userSnap.exists() && userSnap.val().name) profileName = userSnap.val().name;
                 } catch (_) {}
+                const studentName = resolveStudentName(state.currentUser.uid, profileName, state.currentUser.email);
 
                 const exam = examSnap.val();
                 const questions = toArray(exam.questions);
@@ -1228,6 +1355,7 @@
                     examTitle: exam.title || "اختبار",
                     studentId: state.currentUser.uid,
                     studentName,
+                    studentEmail: state.currentUser.email || "",
                     studentAnswers,
                     questionsSnapshot: questions,
                     answerKeysSnapshot: keys,
@@ -1278,8 +1406,9 @@
             const questions = getSubmissionQuestions(sub, exam);
             const effectiveKeys = getSubmissionKeys(sub, keys);
             const answers = sub.studentAnswers || {};
+            const studentDisplayName = resolveStudentName(sub.studentId, sub.studentName, sub.studentEmail);
 
-            document.getElementById("reviewExamTitle").textContent = `تقرير اختبار: ${exam.title || sub.examTitle || "اختبار"}`;
+            document.getElementById("reviewExamTitle").textContent = `تقرير اختبار: ${exam.title || sub.examTitle || "اختبار"} • الطالب: ${studentDisplayName}`;
 
             const { totalPossible, finalScore, pct, correct, wrong } = computeSubmissionStats(sub, exam, effectiveKeys);
 
@@ -1386,11 +1515,14 @@
         };
 
         window.loadAdminSubmissions = async function () {
-            const [subsSnap, examsSnap, keysSnap] = await Promise.all([
+            const [subsSnap, examsSnap, keysSnap, usersSnap] = await Promise.all([
                 get(ref(db, "qm2Submissions")),
                 get(ref(db, "qm2Exams")),
-                get(ref(db, "qm2AnswerKeys"))
+                get(ref(db, "qm2AnswerKeys")),
+                get(ref(db, "qm2Users"))
             ]);
+            if (usersSnap.exists()) state.cachedUsers = usersSnap.val();
+
             const el = document.getElementById("adminSubmissionsList");
             if (!el) return;
             el.innerHTML = "";
@@ -1414,6 +1546,7 @@
                 const questions = getSubmissionQuestions(sub, exam);
                 const examKeys = getSubmissionKeys(sub, keys[sub.examId]);
                 const answers = sub.studentAnswers || {};
+                const studentDisplayName = resolveStudentName(sub.studentId, sub.studentName, sub.studentEmail);
 
                 const qHtml = questions.map((q, idx) => {
                     const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
@@ -1496,7 +1629,7 @@
                     <div class="p-5 glass-card rounded-[24px] space-y-4">
                         <div class="flex flex-wrap justify-between items-center gap-2">
                             <div>
-                                <h4 class="font-bold text-sm text-slate-900">الطالب: ${escapeHtml(sub.studentName || "مجهول")}</h4>
+                                <h4 class="font-bold text-sm text-slate-900">الطالب: ${escapeHtml(studentDisplayName)}</h4>
                                 <p class="text-xs text-sky-800">الاختبار: ${escapeHtml(sub.examTitle)} | درجة MCQ الأولية: ${toNum(sub.mcqScore)}</p>
                             </div>
                             <span class="text-xs px-3 py-1 bg-sky-50 text-sky-800 rounded-xl border border-sky-200 font-bold">${escapeHtml(sub.status)}</span>
@@ -1552,6 +1685,7 @@
             });
 
             const payload = {
+                studentName: resolveStudentName(sub.studentId, sub.studentName, sub.studentEmail),
                 essayScores,
                 essayFeedbacks,
                 essayScore: totalEssay,
