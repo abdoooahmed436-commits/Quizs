@@ -136,11 +136,6 @@
         .exam-q-card:hover {
             box-shadow: 0 12px 30px rgba(2, 132, 199, 0.10);
         }
-
-        .leaderboard-cta {
-            background: linear-gradient(135deg, #0f172a 0%, #0369a1 55%, #d97706 100%);
-            box-shadow: 0 12px 26px rgba(3, 105, 161, 0.25);
-        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-sky-600 selection:text-white">
@@ -161,9 +156,6 @@
                     <button type="button" onclick="showSection('adminLoginScreen')" class="w-full py-3.5 px-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-2xl transition shadow-lg flex items-center justify-center gap-2">
                         <span>دخول الأدمن</span>
                     </button>
-                    <a href="./leaderboard.html" class="leaderboard-cta w-full py-3.5 px-4 text-white font-black rounded-2xl transition hover:brightness-110 flex items-center justify-center gap-2 text-sm">
-                        <span>🏆 ترتيب الأوائل (Leaderboard)</span>
-                    </a>
                 </div>
             </div>
         </section>
@@ -192,7 +184,7 @@
                 </form>
                 <form id="studentRegisterForm" onsubmit="handleStudentRegister(event)" class="space-y-4 hidden-section">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم (يظهر في النتائج والترتيب)</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم (يظهر في النتائج)</label>
                         <input type="text" id="studentRegName" required class="w-full px-4 py-3 bg-sky-50/40 border border-sky-200 rounded-xl focus:outline-none focus:border-sky-600 text-slate-900 text-sm">
                     </div>
                     <div>
@@ -236,10 +228,7 @@
                     <h2 id="studentWelcomeName" class="text-lg font-black">أهلاً بك</h2>
                     <p class="text-xs text-white/60">لوحة تحكم الطالب • Quiz Master</p>
                 </div>
-                <div class="flex items-center gap-2">
-                    <a href="./leaderboard.html" class="leaderboard-cta px-4 py-2 text-xs font-black rounded-xl transition hover:brightness-110">🏆 ترتيب الأوائل</a>
-                    <button type="button" onclick="logoutUser()" class="px-4 py-2 bg-white/10 hover:bg-rose-500 text-xs font-bold rounded-xl transition">تسجيل الخروج</button>
-                </div>
+                <button type="button" onclick="logoutUser()" class="px-4 py-2 bg-white/10 hover:bg-rose-500 text-xs font-bold rounded-xl transition">تسجيل الخروج</button>
             </header>
 
             <div class="flex gap-2 glass-card p-1.5 rounded-2xl shadow-sm">
@@ -314,10 +303,7 @@
                     <h2 class="text-lg font-black">لوحة تحكم الأدمن 👑</h2>
                     <p class="text-xs text-white/60 font-bold">إدارة النظام والاختبارات والتصحيح</p>
                 </div>
-                <div class="flex items-center gap-2">
-                    <a href="./leaderboard.html" class="leaderboard-cta px-4 py-2 text-xs font-black rounded-xl transition hover:brightness-110">🏆 ترتيب الأوائل</a>
-                    <button type="button" onclick="logoutUser()" class="px-4 py-2 bg-white/10 hover:bg-rose-500 text-xs font-bold rounded-xl transition">خروج</button>
-                </div>
+                <button type="button" onclick="logoutUser()" class="px-4 py-2 bg-white/10 hover:bg-rose-500 text-xs font-bold rounded-xl transition">خروج</button>
             </header>
 
             <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -394,13 +380,12 @@
         </section>
     </main>
 
-    <footer class="text-center py-4 text-xs text-sky-900/80 border-t border-sky-100 bg-white/80 space-y-2">
+    <footer class="text-center py-4 text-xs text-sky-900/80 border-t border-sky-100 bg-white/80 space-y-1.5">
         <div>Quiz Master 2.2 &copy; 2026 - موقع امتحانات من صنع عبدالرحمن احمد</div>
-        <div class="flex flex-wrap items-center justify-center gap-4 font-bold">
-            <a href="./leaderboard.html" class="leaderboard-cta text-white px-4 py-1.5 rounded-xl hover:brightness-110 transition">🏆 ترتيب الأوائل</a>
-            <a href="https://www.tiktok.com/@ab.11012" target="_blank" rel="noopener noreferrer" class="text-slate-900 hover:text-sky-700 transition">تيك توك</a>
+        <div class="flex items-center justify-center gap-4 font-bold">
+            <a href="https://www.tiktok.com/@USERNAME" target="_blank" rel="noopener noreferrer" class="text-slate-900 hover:text-sky-700 transition">تيك توك</a>
             <span class="text-slate-300">|</span>
-            <a href="https://wa.me/201288351370" target="_blank" rel="noopener noreferrer" class="text-emerald-700 hover:text-emerald-800 transition">واتساب</a>
+            <a href="https://wa.me/2012883XXXXXX" target="_blank" rel="noopener noreferrer" class="text-emerald-700 hover:text-emerald-800 transition">واتساب</a>
         </div>
     </footer>
 
@@ -648,8 +633,11 @@
                 return;
             }
 
-            const profileSnap = await get(ref(db, `qm2Users/${user.uid}`));
-            const profile = profileSnap.exists() ? profileSnap.val() : {};
+            let profile = {};
+            try {
+                const profileSnap = await get(ref(db, `qm2Users/${user.uid}`));
+                profile = profileSnap.exists() ? profileSnap.val() : {};
+            } catch (_) {}
             if (profile.name) {
                 state.cachedUsers[user.uid] = profile;
             }
@@ -960,9 +948,9 @@
             const [subsSnap, examsSnap, usersSnap] = await Promise.all([
                 get(ref(db, "qm2Submissions")),
                 get(ref(db, "qm2Exams")),
-                get(ref(db, "qm2Users"))
+                get(ref(db, "qm2Users")).catch(() => null)
             ]);
-            if (usersSnap.exists()) state.cachedUsers = usersSnap.val();
+            if (usersSnap && usersSnap.exists()) state.cachedUsers = usersSnap.val();
 
             const el = document.getElementById("adminStudentsAnalyticsList");
             if (!el) return;
@@ -1452,9 +1440,9 @@
                 get(ref(db, "qm2Submissions")),
                 get(ref(db, "qm2Exams")),
                 get(ref(db, "qm2AnswerKeys")),
-                get(ref(db, "qm2Users"))
+                get(ref(db, "qm2Users")).catch(() => null)
             ]);
-            if (usersSnap.exists()) state.cachedUsers = usersSnap.val();
+            if (usersSnap && usersSnap.exists()) state.cachedUsers = usersSnap.val();
 
             const el = document.getElementById("adminSubmissionsList");
             if (!el) return;
