@@ -148,7 +148,7 @@
             <div class="bg-cardBg p-8 rounded-3xl shadow-xl border border-sky-100 max-w-md w-full">
                 <div class="w-20 h-20 bg-sky-50 text-sky-800 border border-sky-200 rounded-2xl flex items-center justify-center mx-auto mb-6 text-3xl font-black shadow-inner">QM</div>
                 <h1 class="text-3xl font-black mb-2 text-slate-900">Quiz Master 2.2</h1>
-                <p class="text-sky-800/80 mb-8 text-sm font-bold">موقع امتحانات من صنع عبدالرحمن احمد</p>
+                <p class="text-sky-800/80 mb-8 text-sm">منصة الاختبارات الذكية بلمسة شتوية دافئة</p>
                 <div class="space-y-4">
                     <button type="button" onclick="showSection('studentAuthScreen')" class="w-full py-3.5 px-4 bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-2xl transition shadow-lg shadow-amber-700/20 flex items-center justify-center gap-2">
                         <span>تسجيل / دخول كطالب</span>
@@ -184,7 +184,7 @@
                 </form>
                 <form id="studentRegisterForm" onsubmit="handleStudentRegister(event)" class="space-y-4 hidden-section">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم (يظهر في النتائج)</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل</label>
                         <input type="text" id="studentRegName" required class="w-full px-4 py-3 bg-sky-50/40 border border-sky-200 rounded-xl focus:outline-none focus:border-sky-600 text-slate-900 text-sm">
                     </div>
                     <div>
@@ -223,7 +223,7 @@
 
         <!-- 4. لوحة الطالب -->
         <section id="studentDashboard" class="hidden-section space-y-6">
-            <header class="flex flex-wrap justify-between items-center gap-3 bg-slate-900 p-5 rounded-[24px] shadow-lg text-white">
+            <header class="flex justify-between items-center bg-slate-900 p-5 rounded-[24px] shadow-lg text-white">
                 <div>
                     <h2 id="studentWelcomeName" class="text-lg font-black">أهلاً بك</h2>
                     <p class="text-xs text-white/60">لوحة تحكم الطالب • Quiz Master</p>
@@ -298,7 +298,7 @@
 
         <!-- 6. لوحة الأدمن -->
         <section id="adminDashboard" class="hidden-section space-y-6">
-            <header class="flex flex-wrap justify-between items-center gap-3 bg-slate-900 p-5 rounded-[24px] shadow-lg text-white">
+            <header class="flex justify-between items-center bg-slate-900 p-5 rounded-[24px] shadow-lg text-white">
                 <div>
                     <h2 class="text-lg font-black">لوحة تحكم الأدمن 👑</h2>
                     <p class="text-xs text-white/60 font-bold">إدارة النظام والاختبارات والتصحيح</p>
@@ -380,13 +380,8 @@
         </section>
     </main>
 
-    <footer class="text-center py-4 text-xs text-sky-900/80 border-t border-sky-100 bg-white/80 space-y-1.5">
-        <div>Quiz Master 2.2 &copy; 2026 - موقع امتحانات من صنع عبدالرحمن احمد</div>
-        <div class="flex items-center justify-center gap-4 font-bold">
-            <a href="https://www.tiktok.com/@USERNAME" target="_blank" rel="noopener noreferrer" class="text-slate-900 hover:text-sky-700 transition">تيك توك</a>
-            <span class="text-slate-300">|</span>
-            <a href="https://wa.me/2012883XXXXXX" target="_blank" rel="noopener noreferrer" class="text-emerald-700 hover:text-emerald-800 transition">واتساب</a>
-        </div>
+    <footer class="text-center py-4 text-xs text-sky-900/80 border-t border-sky-100 bg-white/80">
+        Quiz Master 2.2 &copy; 2026 - جميع الحقوق محفوظة
     </footer>
 
     <script type="module">
@@ -435,7 +430,6 @@
 
         const state = {
             currentUser: null,
-            currentUserName: "",
             draftQuestions: [],
             activeExamId: null,
             activeExamTotalQuestions: 0,
@@ -443,9 +437,7 @@
             isSubmitting: false,
             studentSubsUnsub: null,
             cachedExams: {},
-            cachedKeys: {},
-            cachedUsers: {},
-            cachedSubmissions: {}
+            cachedKeys: {}
         };
 
         const toNum = (val, fallback = 0) => {
@@ -468,24 +460,6 @@
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;");
-        }
-
-        function resolveStudentName(uid, fallbackName, fallbackEmail) {
-            if (uid && state.currentUser && uid === state.currentUser.uid && state.currentUserName) {
-                return state.currentUserName;
-            }
-            const profileName = uid ? state.cachedUsers?.[uid]?.name : "";
-            if (profileName && String(profileName).trim()) return String(profileName).trim();
-
-            const cleanFallback = String(fallbackName || "").trim();
-            if (cleanFallback && !cleanFallback.includes("@")) return cleanFallback;
-
-            const sourceEmail = cleanFallback.includes("@") ? cleanFallback : String(fallbackEmail || "").trim();
-            if (sourceEmail.includes("@")) {
-                const prefix = sourceEmail.split("@")[0].replace(/[._-]+/g, " ").trim();
-                if (prefix) return prefix;
-            }
-            return "طالب";
         }
 
         function getSubmissionQuestions(sub, exam) {
@@ -594,7 +568,6 @@
             const subsRef = ref(db, "qm2Submissions");
             state.studentSubsUnsub = onValue(subsRef, async (snap) => {
                 if (!state.currentUser || state.currentUser.uid !== uid) return;
-                state.cachedSubmissions = snap.exists() ? snap.val() : {};
                 try {
                     const examsSnap = await get(ref(db, "qm2Exams"));
                     state.cachedExams = examsSnap.exists() ? examsSnap.val() : {};
@@ -612,17 +585,12 @@
             stopStudentListener();
             if (!user) {
                 state.currentUser = null;
-                state.currentUserName = "";
                 return;
             }
             state.currentUser = user;
             const isAdmin = user.uid === ADMIN_UID || user.email === ADMIN_EMAIL;
 
             if (isAdmin) {
-                try {
-                    const usersSnap = await get(ref(db, "qm2Users"));
-                    state.cachedUsers = usersSnap.exists() ? usersSnap.val() : {};
-                } catch (_) {}
                 showSection("adminDashboard");
                 await Promise.all([
                     loadAdminActiveExams(),
@@ -633,17 +601,11 @@
                 return;
             }
 
-            let profile = {};
-            try {
-                const profileSnap = await get(ref(db, `qm2Users/${user.uid}`));
-                profile = profileSnap.exists() ? profileSnap.val() : {};
-            } catch (_) {}
-            if (profile.name) {
-                state.cachedUsers[user.uid] = profile;
-            }
-            const resolvedName = resolveStudentName(user.uid, profile.name, user.email);
-            state.currentUserName = resolvedName;
-            document.getElementById("studentWelcomeName").textContent = `أهلاً بك، ${resolvedName}`;
+            const profileSnap = await get(ref(db, `qm2Users/${user.uid}`));
+            const displayName = profileSnap.exists() && profileSnap.val().name
+                ? profileSnap.val().name
+                : user.email;
+            document.getElementById("studentWelcomeName").textContent = `أهلاً بك، ${displayName}`;
             showSection("studentDashboard");
             startStudentListener(user.uid);
         });
@@ -653,10 +615,6 @@
             const name = document.getElementById("studentRegName").value.trim();
             const email = document.getElementById("studentRegEmail").value.trim();
             const password = document.getElementById("studentRegPassword").value;
-            if (!name) {
-                showToast("الرجاء إدخال اسم المستخدم!", true);
-                return;
-            }
             try {
                 const cred = await createUserWithEmailAndPassword(auth, email, password);
                 await set(ref(db, `qm2Users/${cred.user.uid}`), {
@@ -664,9 +622,6 @@
                     email,
                     createdAt: new Date().toISOString()
                 });
-                state.currentUserName = name;
-                state.cachedUsers[cred.user.uid] = { name, email };
-                document.getElementById("studentWelcomeName").textContent = `أهلاً بك، ${name}`;
                 showToast("تم إنشاء الحساب بنجاح!");
             } catch (err) {
                 showToast("خطأ في التسجيل: " + err.message, true);
@@ -721,7 +676,6 @@
                 : "flex-1 py-2.5 text-xs font-black rounded-xl text-slate-700 transition";
 
             const subsSnap = await get(ref(db, "qm2Submissions"));
-            state.cachedSubmissions = subsSnap.exists() ? subsSnap.val() : {};
             try {
                 const examsSnap = await get(ref(db, "qm2Exams"));
                 state.cachedExams = examsSnap.exists() ? examsSnap.val() : {};
@@ -945,13 +899,10 @@
         };
 
         window.loadAdminStudentsAnalytics = async function () {
-            const [subsSnap, examsSnap, usersSnap] = await Promise.all([
+            const [subsSnap, examsSnap] = await Promise.all([
                 get(ref(db, "qm2Submissions")),
-                get(ref(db, "qm2Exams")),
-                get(ref(db, "qm2Users")).catch(() => null)
+                get(ref(db, "qm2Exams"))
             ]);
-            if (usersSnap && usersSnap.exists()) state.cachedUsers = usersSnap.val();
-
             const el = document.getElementById("adminStudentsAnalyticsList");
             if (!el) return;
             el.innerHTML = "";
@@ -966,9 +917,8 @@
             subsSnap.forEach((child) => {
                 const sub = child.val();
                 const sid = sub.studentId || "unknown";
-                const resolvedName = resolveStudentName(sid, sub.studentName, sub.studentEmail);
                 if (!students[sid]) {
-                    students[sid] = { name: resolvedName, earned: 0, possible: 0, items: [] };
+                    students[sid] = { name: sub.studentName || "طالب", earned: 0, possible: 0, items: [] };
                 }
                 const exam = exams[sub.examId] || {};
                 const questions = getSubmissionQuestions(sub, exam);
@@ -1085,7 +1035,6 @@
                 const { graded, totalPossible, finalScore, pct, correct, wrong } = computeSubmissionStats(sub, exam, keys);
                 const ringColor = graded ? (pct >= 50 ? "#0284c7" : "#e11d48") : "#f59e0b";
                 const degAngle = graded ? pct * 3.6 : 180;
-                const studentDisplayName = resolveStudentName(sub.studentId, sub.studentName, sub.studentEmail);
 
                 return `
                     <div class="p-5 glass-card rounded-[24px] space-y-4">
@@ -1097,7 +1046,6 @@
                                 </div>
                                 <div>
                                     <h4 class="font-black text-base text-slate-900">${escapeHtml(sub.examTitle || exam.title || "اختبار")}</h4>
-                                    <p class="text-[11px] font-bold text-slate-500">الطالب: ${escapeHtml(studentDisplayName)}</p>
                                     <span class="inline-block mt-1 px-3 py-1 text-xs font-bold rounded-xl ${graded ? "bg-sky-50 text-sky-800 border border-sky-200" : "bg-amber-50 text-amber-800 border border-amber-200"}">${graded ? "تم التصحيح" : escapeHtml(sub.status || "في انتظار التصحيح")}</span>
                                 </div>
                             </div>
@@ -1236,12 +1184,11 @@
                     if (keysSnap.exists()) keys = keysSnap.val();
                 } catch (_) {}
 
-                let profileName = "";
+                let studentName = state.currentUser.email;
                 try {
                     const userSnap = await get(ref(db, `qm2Users/${state.currentUser.uid}`));
-                    if (userSnap.exists() && userSnap.val().name) profileName = userSnap.val().name;
+                    if (userSnap.exists() && userSnap.val().name) studentName = userSnap.val().name;
                 } catch (_) {}
-                const studentName = resolveStudentName(state.currentUser.uid, profileName, state.currentUser.email);
 
                 const exam = examSnap.val();
                 const questions = toArray(exam.questions);
@@ -1276,7 +1223,6 @@
                     examTitle: exam.title || "اختبار",
                     studentId: state.currentUser.uid,
                     studentName,
-                    studentEmail: state.currentUser.email || "",
                     studentAnswers,
                     questionsSnapshot: questions,
                     answerKeysSnapshot: keys,
@@ -1327,9 +1273,8 @@
             const questions = getSubmissionQuestions(sub, exam);
             const effectiveKeys = getSubmissionKeys(sub, keys);
             const answers = sub.studentAnswers || {};
-            const studentDisplayName = resolveStudentName(sub.studentId, sub.studentName, sub.studentEmail);
 
-            document.getElementById("reviewExamTitle").textContent = `تقرير اختبار: ${exam.title || sub.examTitle || "اختبار"} • الطالب: ${studentDisplayName}`;
+            document.getElementById("reviewExamTitle").textContent = `تقرير اختبار: ${exam.title || sub.examTitle || "اختبار"}`;
 
             const { totalPossible, finalScore, pct, correct, wrong } = computeSubmissionStats(sub, exam, effectiveKeys);
 
@@ -1436,14 +1381,11 @@
         };
 
         window.loadAdminSubmissions = async function () {
-            const [subsSnap, examsSnap, keysSnap, usersSnap] = await Promise.all([
+            const [subsSnap, examsSnap, keysSnap] = await Promise.all([
                 get(ref(db, "qm2Submissions")),
                 get(ref(db, "qm2Exams")),
-                get(ref(db, "qm2AnswerKeys")),
-                get(ref(db, "qm2Users")).catch(() => null)
+                get(ref(db, "qm2AnswerKeys"))
             ]);
-            if (usersSnap && usersSnap.exists()) state.cachedUsers = usersSnap.val();
-
             const el = document.getElementById("adminSubmissionsList");
             if (!el) return;
             el.innerHTML = "";
@@ -1467,7 +1409,6 @@
                 const questions = getSubmissionQuestions(sub, exam);
                 const examKeys = getSubmissionKeys(sub, keys[sub.examId]);
                 const answers = sub.studentAnswers || {};
-                const studentDisplayName = resolveStudentName(sub.studentId, sub.studentName, sub.studentEmail);
 
                 const qHtml = questions.map((q, idx) => {
                     const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
@@ -1550,7 +1491,7 @@
                     <div class="p-5 glass-card rounded-[24px] space-y-4">
                         <div class="flex flex-wrap justify-between items-center gap-2">
                             <div>
-                                <h4 class="font-bold text-sm text-slate-900">الطالب: ${escapeHtml(studentDisplayName)}</h4>
+                                <h4 class="font-bold text-sm text-slate-900">الطالب: ${escapeHtml(sub.studentName || "مجهول")}</h4>
                                 <p class="text-xs text-sky-800">الاختبار: ${escapeHtml(sub.examTitle)} | درجة MCQ الأولية: ${toNum(sub.mcqScore)}</p>
                             </div>
                             <span class="text-xs px-3 py-1 bg-sky-50 text-sky-800 rounded-xl border border-sky-200 font-bold">${escapeHtml(sub.status)}</span>
@@ -1606,7 +1547,6 @@
             });
 
             const payload = {
-                studentName: resolveStudentName(sub.studentId, sub.studentName, sub.studentEmail),
                 essayScores,
                 essayFeedbacks,
                 essayScore: totalEssay,
