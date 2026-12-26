@@ -148,7 +148,7 @@
             <div class="bg-cardBg p-8 rounded-3xl shadow-xl border border-sky-100 max-w-md w-full">
                 <div class="w-20 h-20 bg-sky-50 text-sky-800 border border-sky-200 rounded-2xl flex items-center justify-center mx-auto mb-6 text-3xl font-black shadow-inner">QM</div>
                 <h1 class="text-3xl font-black mb-2 text-slate-900">Quiz Master 2.2</h1>
-                <p class="text-sky-800/80 mb-8 text-sm">منصة الاختبارات الذكية بلمسة شتوية دافئة</p>
+                <p class="text-sky-800/80 mb-8 text-sm">موقع امتحانات من صنع عبدالرحمن احمد</p>
                 <div class="space-y-4">
                     <button type="button" onclick="showSection('studentAuthScreen')" class="w-full py-3.5 px-4 bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-2xl transition shadow-lg shadow-amber-700/20 flex items-center justify-center gap-2">
                         <span>تسجيل / دخول كطالب</span>
@@ -237,7 +237,7 @@
             </div>
 
             <div id="panelAvailableExams" class="space-y-4">
-                <h3 class="text-base font-black text-slate-900">الاختبارات الجاهزة للحل 🚀</h3>
+                <h3 class="text-base font-black text-slate-900">الاختبارات الجاهزة للحل</h3>
                 <div id="availableExamsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
 
@@ -255,7 +255,7 @@
             <div class="glass-card p-5 rounded-[24px] sticky top-3 z-40">
                 <div class="flex justify-between items-start gap-3">
                     <div>
-                        <span class="text-[11px] font-black bg-sky-100 text-sky-800 px-2.5 py-1 rounded-full">📝 جاري الحل الآن</span>
+                        <span class="text-[11px] font-black bg-sky-100 text-sky-800 px-2.5 py-1 rounded-full">جاري الحل الآن</span>
                         <h2 id="activeExamTitle" class="text-xl font-black text-slate-900 mt-2">عنوان الاختبار</h2>
                         <p id="activeExamDesc" class="text-xs text-slate-500 mt-1">وصف الاختبار</p>
                     </div>
@@ -279,7 +279,7 @@
                 <div id="examQuestionsContainer" class="space-y-5"></div>
                 <div class="glass-card p-4 rounded-[24px] flex flex-col sm:flex-row gap-3 items-center justify-between">
                     <p class="text-xs font-bold text-slate-600">راجع إجاباتك قبل الإرسال، مش هتعرف تعدل بعدها.</p>
-                    <button type="submit" id="submitExamBtn" class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-l from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 font-black text-white rounded-2xl shadow-lg shadow-amber-600/25 transition">تسليم الإجابات ✅</button>
+                    <button type="submit" id="submitExamBtn" class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-l from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 font-black text-white rounded-2xl shadow-lg shadow-amber-600/25 transition">تسليم الإجابات</button>
                 </div>
             </form>
         </section>
@@ -300,8 +300,8 @@
         <section id="adminDashboard" class="hidden-section space-y-6">
             <header class="flex justify-between items-center bg-slate-900 p-5 rounded-[24px] shadow-lg text-white">
                 <div>
-                    <h2 class="text-lg font-black">لوحة تحكم الأدمن 👑</h2>
-                    <p class="text-xs text-white/60 font-bold">إدارة النظام والاختبارات والتصحيح</p>
+                    <h2 class="text-lg font-black">لوحة تحكم الأدمن</h2>
+                    <p class="text-xs text-white/60 font-bold">إدارة النظام والاختبارات وتصحيح المقالي</p>
                 </div>
                 <button type="button" onclick="logoutUser()" class="px-4 py-2 bg-white/10 hover:bg-rose-500 text-xs font-bold rounded-xl transition">خروج</button>
             </header>
@@ -310,22 +310,29 @@
                 <button type="button" onclick="switchAdminTab('create')" id="adminTabCreateBtn" class="py-3 px-2 text-xs font-black rounded-xl bg-amber-700 text-white transition shadow-sm">إنشاء اختبار</button>
                 <button type="button" onclick="switchAdminTab('active')" id="adminTabActiveBtn" class="py-3 px-2 text-xs font-black rounded-xl bg-white text-slate-800 transition">الاختبارات النشطة</button>
                 <button type="button" onclick="switchAdminTab('archived')" id="adminTabArchivedBtn" class="py-3 px-2 text-xs font-black rounded-xl bg-white text-slate-800 transition">الاختبارات المنتهية</button>
-                <button type="button" onclick="switchAdminTab('grading')" id="adminTabGradingBtn" class="py-3 px-2 text-xs font-black rounded-xl bg-white text-slate-800 transition">تصحيح الإجابات (المعلقة)</button>
+                <button type="button" onclick="switchAdminTab('grading')" id="adminTabGradingBtn" class="py-3 px-2 text-xs font-black rounded-xl bg-white text-slate-800 transition">تصحيح المقالي</button>
             </div>
 
             <div id="adminPanelCreate" class="glass-card p-6 rounded-[24px] space-y-6">
-                <h3 class="text-base font-black text-slate-900 border-b pb-3">إنشاء اختبار جديد وإضافة الأسئلة</h3>
+                <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+                    <div>
+                        <h3 class="text-base font-black text-slate-900">إنشاء اختبار جديد وإضافة الأسئلة</h3>
+                        <p class="text-[11px] font-bold text-emerald-700 mt-0.5">يتم حفظ الأسئلة والبيانات تلقائياً في المتصفح حتى لو خرجت</p>
+                    </div>
+                    <button type="button" onclick="clearAdminDraftStorage(true)" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl transition">مسح المسودة</button>
+                </div>
+
                 <div class="space-y-4">
-                    <input type="text" id="newExamTitle" placeholder="عنوان الاختبار" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-600">
-                    <textarea id="newExamDesc" placeholder="وصف الاختبار والتعليمات" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-600"></textarea>
-                    <input type="number" id="newExamDuration" placeholder="المدة بالدقائق (مثال: 30)" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-600">
+                    <input type="text" id="newExamTitle" oninput="saveAdminDraftToStorage()" placeholder="عنوان الاختبار" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-600">
+                    <textarea id="newExamDesc" oninput="saveAdminDraftToStorage()" placeholder="وصف الاختبار والتعليمات" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-600"></textarea>
+                    <input type="number" id="newExamDuration" oninput="saveAdminDraftToStorage()" placeholder="المدة بالدقائق (مثال: 30)" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-600">
                 </div>
 
                 <div class="border-t pt-6 space-y-4">
                     <h4 class="text-sm font-black text-sky-800">أضف سؤالاً للمسودة</h4>
                     <select id="questionTypeSelect" onchange="toggleQuestionInputs()" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-600">
-                        <option value="mcq">اختيار من متعدد (MCQ)</option>
-                        <option value="essay">سؤال مقالي (Essay)</option>
+                        <option value="mcq">اختيار من متعدد (MCQ - تصحيح تلقائي)</option>
+                        <option value="essay">سؤال مقالي (Essay - تصحيح يدوي)</option>
                     </select>
                     <input type="text" id="qText" placeholder="نص السؤال" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-600">
                     <input type="number" id="qDegree" placeholder="درجة السؤال" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-600">
@@ -374,7 +381,7 @@
             </div>
 
             <div id="adminPanelGrading" class="hidden-section glass-card p-6 rounded-[24px] space-y-4">
-                <h3 class="text-base font-black text-slate-900">تصحيح الإجابات (مقالي + اختيار من متعدد)</h3>
+                <h3 class="text-base font-black text-slate-900">تصحيح الأسئلة المقالية (الاختياري يُصحح تلقائياً)</h3>
                 <div id="adminSubmissionsList" class="space-y-4"></div>
             </div>
         </section>
@@ -427,6 +434,7 @@
         const ADMIN_UID = "7LPGUe2R53SwwmXzSZUSOtG64CX2";
         const ADMIN_EMAIL = "abdelrhmanahmed12031@gmail.com";
         const LETTERS_AR = ["أ", "ب", "ج", "د"];
+        const ADMIN_DRAFT_STORAGE_KEY = "qm2_admin_exam_draft_v1";
 
         const state = {
             currentUser: null,
@@ -461,6 +469,50 @@
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;");
         }
+
+        window.saveAdminDraftToStorage = function () {
+            const payload = {
+                title: document.getElementById("newExamTitle")?.value || "",
+                description: document.getElementById("newExamDesc")?.value || "",
+                duration: document.getElementById("newExamDuration")?.value || "",
+                questions: state.draftQuestions || []
+            };
+            try {
+                localStorage.setItem(ADMIN_DRAFT_STORAGE_KEY, JSON.stringify(payload));
+            } catch (_) {}
+        };
+
+        function restoreAdminDraftFromStorage() {
+            try {
+                const raw = localStorage.getItem(ADMIN_DRAFT_STORAGE_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                if (!data || typeof data !== "object") return;
+
+                if (document.getElementById("newExamTitle")) document.getElementById("newExamTitle").value = data.title || "";
+                if (document.getElementById("newExamDesc")) document.getElementById("newExamDesc").value = data.description || "";
+                if (document.getElementById("newExamDuration")) document.getElementById("newExamDuration").value = data.duration || "";
+
+                if (Array.isArray(data.questions)) {
+                    state.draftQuestions = data.questions;
+                    renderDraftList();
+                }
+            } catch (_) {}
+        }
+
+        window.clearAdminDraftStorage = function (showMsg = false) {
+            try {
+                localStorage.removeItem(ADMIN_DRAFT_STORAGE_KEY);
+            } catch (_) {}
+            if (showMsg) {
+                state.draftQuestions = [];
+                renderDraftList();
+                if (document.getElementById("newExamTitle")) document.getElementById("newExamTitle").value = "";
+                if (document.getElementById("newExamDesc")) document.getElementById("newExamDesc").value = "";
+                if (document.getElementById("newExamDuration")) document.getElementById("newExamDuration").value = "";
+                showToast("تم مسح المسودة.");
+            }
+        };
 
         function getSubmissionQuestions(sub, exam) {
             const fromExam = toArray(exam?.questions);
@@ -523,7 +575,7 @@
             toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden px-6 py-3 rounded-2xl shadow-xl text-white font-semibold transition-all duration-300 ${isError ? "bg-rose-700" : "bg-sky-800"}`;
             toast.classList.remove("hidden");
             clearTimeout(window.__toastTimer);
-            window.__toastTimer = setTimeout(() => toast.classList.add("hidden"), 4000);
+            window.__toastTimer = setTimeout(() => toast.classList.add("hidden"), 4500);
         };
 
         window.showSection = function (sectionId) {
@@ -591,6 +643,7 @@
             const isAdmin = user.uid === ADMIN_UID || user.email === ADMIN_EMAIL;
 
             if (isAdmin) {
+                restoreAdminDraftFromStorage();
                 showSection("adminDashboard");
                 await Promise.all([
                     loadAdminActiveExams(),
@@ -609,6 +662,8 @@
             showSection("studentDashboard");
             startStudentListener(user.uid);
         });
+
+        restoreAdminDraftFromStorage();
 
         window.handleStudentRegister = async function (e) {
             e.preventDefault();
@@ -699,6 +754,7 @@
             document.getElementById(`adminPanel${activeCap}`).classList.remove("hidden-section");
             document.getElementById(`adminTab${activeCap}Btn`).className = "py-3 px-2 text-xs font-black rounded-xl bg-amber-700 text-white transition shadow-sm";
 
+            if (tab === "create") restoreAdminDraftFromStorage();
             if (tab === "active") loadAdminActiveExams();
             if (tab === "archived") {
                 loadAdminArchivedExams();
@@ -748,6 +804,7 @@
 
             state.draftQuestions.push(item);
             renderDraftList();
+            saveAdminDraftToStorage();
 
             document.getElementById("qText").value = "";
             document.getElementById("qDegree").value = "";
@@ -756,12 +813,13 @@
                 [1, 2, 3, 4].forEach((n) => { document.getElementById(`opt${n}`).value = ""; });
                 document.getElementById("qExplanation").value = "";
             }
-            showToast("تمت إضافة السؤال للمسودة بنجاح");
+            showToast("تمت إضافة السؤال وحفظه في المسودة");
         };
 
         window.removeDraftQuestion = function (index) {
             state.draftQuestions.splice(index, 1);
             renderDraftList();
+            saveAdminDraftToStorage();
         };
 
         window.publishExam = async function () {
@@ -797,11 +855,7 @@
                 });
                 await set(ref(db, `qm2AnswerKeys/${examId}`), answerKeys);
 
-                state.draftQuestions = [];
-                renderDraftList();
-                document.getElementById("newExamTitle").value = "";
-                document.getElementById("newExamDesc").value = "";
-                document.getElementById("newExamDuration").value = "";
+                clearAdminDraftStorage(true);
                 showToast("تم نشر الاختبار بنجاح للطلاب!");
                 loadAdminActiveExams();
             } catch (err) {
@@ -925,17 +979,21 @@
                 let totalPossible = questions.reduce((acc, q) => acc + Math.max(0, toNum(q.degree)), 0);
                 if (!totalPossible) totalPossible = toNum(sub.totalPossible) || toNum(sub.totalMcqPossible);
 
+                const graded = isGraded(sub.status, sub.essayGraded);
                 const rawEarned = toNum(sub.mcqScore) + toNum(sub.essayScore);
                 const earned = totalPossible > 0 ? Math.min(totalPossible, Math.max(0, rawEarned)) : Math.max(0, rawEarned);
                 const pct = totalPossible > 0 ? Math.min(100, Math.round((earned / totalPossible) * 100)) : 0;
 
-                students[sid].earned += earned;
-                students[sid].possible += totalPossible;
+                if (graded) {
+                    students[sid].earned += earned;
+                    students[sid].possible += totalPossible;
+                }
                 students[sid].items.push({
                     title: sub.examTitle || "اختبار",
                     earned,
                     totalPossible,
                     pct,
+                    graded,
                     status: sub.status || ""
                 });
             });
@@ -945,7 +1003,7 @@
                 const rows = st.items.map((it) => `
                     <div class="flex flex-wrap justify-between items-center gap-2 p-2.5 bg-white rounded-xl border border-slate-200 text-xs">
                         <span class="font-bold text-slate-900">${escapeHtml(it.title)}</span>
-                        <span class="text-sky-800 font-bold">الدرجة: ${it.earned} / ${it.totalPossible} (${it.pct}%)</span>
+                        <span class="text-sky-800 font-bold">${it.graded ? `الدرجة: ${it.earned} / ${it.totalPossible} (${it.pct}%)` : "النتيجة هتظهر بعد تصحيح المقالي"}</span>
                         <span class="text-slate-600">${escapeHtml(it.status)}</span>
                     </div>
                 `).join("");
@@ -955,7 +1013,7 @@
                         <div class="flex flex-wrap justify-between items-center gap-2">
                             <h5 class="font-black text-sm text-slate-900">${escapeHtml(st.name)}</h5>
                             <div class="flex gap-2 text-xs font-bold">
-                                <span class="px-3 py-1 bg-white rounded-xl border border-slate-200 text-slate-900">المجموع: ${st.earned} / ${st.possible}</span>
+                                <span class="px-3 py-1 bg-white rounded-xl border border-slate-200 text-slate-900">المجموع المعتمد: ${st.earned} / ${st.possible}</span>
                                 <span class="px-3 py-1 bg-sky-100 rounded-xl text-sky-950">النسبة الكلية: ${overallPct}%</span>
                             </div>
                         </div>
@@ -995,7 +1053,7 @@
                             <span class="inline-block mt-3 px-3 py-1 bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold rounded-xl">المدة: ${exam.duration} دقيقة</span>
                         </div>
                         ${done
-                            ? '<span class="text-xs text-emerald-700 font-bold">تم تسليم الاختبار مسبقاً ✓</span>'
+                            ? '<span class="text-xs text-emerald-700 font-bold">تم تسليم الاختبار مسبقاً</span>'
                             : `<button type="button" onclick="startTakingExam('${examId}')" class="w-full py-3 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs rounded-xl shadow-md transition">بدء الاختبار</button>`
                         }
                     </div>
@@ -1033,20 +1091,44 @@
                 const exam = state.cachedExams[sub.examId] || {};
                 const keys = state.cachedKeys[sub.examId] || {};
                 const { graded, totalPossible, finalScore, pct, correct, wrong } = computeSubmissionStats(sub, exam, keys);
-                const ringColor = graded ? (pct >= 50 ? "#0284c7" : "#e11d48") : "#f59e0b";
-                const degAngle = graded ? pct * 3.6 : 180;
+
+                if (!graded) {
+                    return `
+                        <div class="p-5 glass-card rounded-[24px] space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-4">
+                                <div class="flex items-center gap-4">
+                                    <div class="score-ring" style="background:conic-gradient(#f59e0b 180deg,#e2e8f0 0deg)">
+                                        <span class="text-sm font-black text-slate-900">⏳</span>
+                                        <span class="text-[10px] font-bold text-slate-500">معلق</span>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-black text-base text-slate-900">${escapeHtml(sub.examTitle || exam.title || "اختبار")}</h4>
+                                        <span class="inline-block mt-1 px-3 py-1 text-xs font-bold rounded-xl bg-amber-50 text-amber-800 border border-amber-200">في انتظار التصحيح</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="p-3.5 bg-amber-50 rounded-2xl border border-amber-200 flex items-center justify-center gap-3 text-xs font-bold text-amber-900">
+                                <div class="waiting-dots"><span></span><span></span><span></span></div>
+                                <span>النتيجة هتظهر بعد تصحيح المقالي</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const ringColor = pct >= 50 ? "#0284c7" : "#e11d48";
+                const degAngle = pct * 3.6;
 
                 return `
                     <div class="p-5 glass-card rounded-[24px] space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-4">
                             <div class="flex items-center gap-4">
                                 <div class="score-ring" style="background:conic-gradient(${ringColor} ${degAngle}deg,#e2e8f0 0deg)">
-                                    <span class="text-sm font-black text-slate-900">${graded ? pct + "%" : "⏳"}</span>
-                                    <span class="text-[10px] font-bold text-slate-500">${graded ? "النتيجة" : "معلق"}</span>
+                                    <span class="text-sm font-black text-slate-900">${pct}%</span>
+                                    <span class="text-[10px] font-bold text-slate-500">النتيجة</span>
                                 </div>
                                 <div>
                                     <h4 class="font-black text-base text-slate-900">${escapeHtml(sub.examTitle || exam.title || "اختبار")}</h4>
-                                    <span class="inline-block mt-1 px-3 py-1 text-xs font-bold rounded-xl ${graded ? "bg-sky-50 text-sky-800 border border-sky-200" : "bg-amber-50 text-amber-800 border border-amber-200"}">${graded ? "تم التصحيح" : escapeHtml(sub.status || "في انتظار التصحيح")}</span>
+                                    <span class="inline-block mt-1 px-3 py-1 text-xs font-bold rounded-xl bg-sky-50 text-sky-800 border border-sky-200">تم التصحيح</span>
                                 </div>
                             </div>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-center font-bold">
@@ -1056,10 +1138,7 @@
                                 <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">الكلي: <span class="text-slate-900">${totalPossible}</span></div>
                             </div>
                         </div>
-                        ${graded
-                            ? `<button type="button" onclick="openStudentReview('${sub.examId}','${subId}')" class="w-full py-2.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-black rounded-xl transition shadow-sm">مراجعة الإجابات والأخطاء وتفاصيل الدرجات 🔍</button>`
-                            : `<div class="p-3 bg-amber-50 rounded-2xl border border-amber-200 flex items-center justify-center gap-3 text-xs font-bold text-amber-900"><div class="waiting-dots"><span></span><span></span><span></span></div><span>جارٍ تصحيح الاختبار من قِبل الأدمن...</span></div>`
-                        }
+                        <button type="button" onclick="openStudentReview('${sub.examId}','${subId}')" class="w-full py-2.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-black rounded-xl transition shadow-sm">مراجعة الإجابات والأخطاء وتفاصيل الدرجات</button>
                     </div>
                 `;
             }).join("");
@@ -1229,16 +1308,16 @@
                     mcqScore,
                     totalMcqPossible,
                     totalPossible,
-                    essayGraded: !hasEssay,
+                    essayGraded: false,
                     essayScores: {},
                     essayFeedbacks: {},
                     essayScore: 0,
                     feedback: "",
-                    status: hasEssay ? "في انتظار التصحيح" : "تم التصحيح",
+                    status: "في انتظار التصحيح",
                     submittedAt: new Date().toISOString()
                 });
 
-                showToast("تم تسليم إجاباتك بنجاح!");
+                showToast("النتيجة هتظهر بعد تصحيح المقالي");
                 showSection("studentDashboard");
                 await switchStudentPanel("studentResults");
             } catch (err) {
@@ -1257,6 +1336,11 @@
             }
 
             const sub = subSnap.val();
+            if (!isGraded(sub.status, sub.essayGraded)) {
+                showToast("النتيجة هتظهر بعد تصحيح المقالي", true);
+                return;
+            }
+
             let exam = { title: sub.examTitle || "اختبار", questions: [] };
             let keys = {};
 
@@ -1310,7 +1394,7 @@
                     const ok = hasKey && ans !== null && ans !== undefined && toNum(ans, -2) === correctIdx;
                     const explanation = keyObj ? keyObj.explanation : "";
                     badgeHtml = hasKey
-                        ? `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${ok ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${ok ? "صحيح ✓" : "خطأ ✗"}</span>`
+                        ? `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${ok ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${ok ? "صحيح" : "خطأ"}</span>`
                         : `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-700">بدون مفتاح</span>`;
 
                     const opts = toArray(q.options).map((opt, oIdx) => {
@@ -1320,7 +1404,7 @@
                         return `
                             <div class="p-3.5 border-2 rounded-2xl text-xs flex items-center gap-2.5 ${cls}">
                                 <span class="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center font-black shrink-0">${LETTERS_AR[oIdx] || (oIdx + 1)}</span>
-                                <span>${escapeHtml(opt)} ${hasKey && oIdx === correctIdx ? " (الإجابة الصحيحة ✓)" : ""} ${oIdx === toNum(ans, -2) && !ok ? " (إجابتك ✗)" : ""}</span>
+                                <span>${escapeHtml(opt)} ${hasKey && oIdx === correctIdx ? " (الإجابة الصحيحة)" : ""} ${oIdx === toNum(ans, -2) && !ok ? " (إجابتك)" : ""}</span>
                             </div>
                         `;
                     }).join("");
@@ -1410,94 +1494,72 @@
                 const examKeys = getSubmissionKeys(sub, keys[sub.examId]);
                 const answers = sub.studentAnswers || {};
 
-                const qHtml = questions.map((q, idx) => {
-                    const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
-                    const maxDeg = Math.max(0, toNum(q.degree));
-                    const halfDeg = maxDeg / 2;
-                    const scoreId = `grade_score_${subId}_${idx}`;
-                    const fbId = `grade_feedback_${subId}_${idx}`;
-                    const imgHtml = q.imageUrl
-                        ? `<div class="mt-2"><img src="${escapeHtml(q.imageUrl)}" alt="صورة السؤال" class="max-h-36 rounded-xl border border-slate-200 object-contain bg-white p-1"></div>`
-                        : "";
+                const essayItems = questions
+                    .map((q, idx) => ({ q, idx }))
+                    .filter(({ q }) => q.type !== "mcq");
 
-                    if (q.type === "mcq") {
-                        const correctIdx = examKeys[idx] ? toNum(examKeys[idx].correctIndex, -1) : -1;
-                        const ok = ans !== null && ans !== undefined && toNum(ans, -2) === correctIdx;
-                        const currentScore = ok ? maxDeg : 0;
-                        const stuLabel = (ans !== null && ans !== undefined && q.options && q.options[ans] !== undefined)
-                            ? `${LETTERS_AR[ans] || (toNum(ans) + 1)} - ${q.options[ans]}`
-                            : "لم يجب";
-                        const corrLabel = (correctIdx >= 0 && q.options && q.options[correctIdx] !== undefined)
-                            ? `${LETTERS_AR[correctIdx] || (correctIdx + 1)} - ${q.options[correctIdx]}`
-                            : "غير محدد";
+                const qHtml = essayItems.length
+                    ? essayItems.map(({ q, idx }) => {
+                        const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
+                        const maxDeg = Math.max(0, toNum(q.degree));
+                        const halfDeg = maxDeg / 2;
+                        const scoreId = `grade_score_${subId}_${idx}`;
+                        const fbId = `grade_feedback_${subId}_${idx}`;
+                        const curScore = sub.essayScores?.[idx] ?? sub.essayScores?.[String(idx)] ?? 0;
+                        const curFb = (sub.essayFeedbacks?.[idx] ?? sub.essayFeedbacks?.[String(idx)]) || "";
+                        const imgHtml = q.imageUrl
+                            ? `<div class="mt-2"><img src="${escapeHtml(q.imageUrl)}" alt="صورة السؤال" class="max-h-36 rounded-xl border border-slate-200 object-contain bg-white p-1"></div>`
+                            : "";
 
                         return `
-                            <div class="rounded-2xl border border-sky-200 bg-white overflow-hidden">
-                                <div class="px-4 py-2.5 bg-sky-50 flex flex-wrap justify-between items-center gap-2 text-xs font-bold text-slate-900">
-                                    <span>سؤال ${idx + 1} (اختياري): ${escapeHtml(q.text)}</span>
-                                    <span class="px-2.5 py-0.5 rounded-lg ${ok ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${ok ? "مطابق للمفتاح ✓" : "مخالف للمفتاح ✗"} • من ${maxDeg}</span>
+                            <div class="rounded-2xl border border-amber-200 bg-amber-50/20 overflow-hidden">
+                                <div class="px-4 py-2.5 bg-amber-50 flex flex-wrap justify-between items-center gap-2 text-xs font-bold text-slate-900">
+                                    <span>سؤال ${idx + 1} (مقالي): ${escapeHtml(q.text)}</span>
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-white text-amber-900 border border-amber-200">من ${maxDeg}</span>
                                 </div>
                                 <div class="p-4 space-y-3">
                                     ${imgHtml}
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-                                        <div class="p-3 rounded-xl border ${ok ? "bg-emerald-50/70 border-emerald-200 text-emerald-950" : "bg-rose-50/70 border-rose-200 text-rose-950"}"><b>إجابة الطالب:</b> ${escapeHtml(stuLabel)}</div>
-                                        <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 text-sky-950"><b>الإجابة الصحيحة:</b> ${escapeHtml(corrLabel)}</div>
+                                    <div class="p-3.5 bg-white rounded-xl border border-amber-100 text-xs text-slate-800 leading-relaxed">
+                                        <span class="block font-black text-amber-900 mb-1">إجابة الطالب:</span>
+                                        ${ans ? escapeHtml(ans) : '<span class="text-slate-400">لم يكتب إجابة</span>'}
                                     </div>
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="text-[11px] font-bold text-slate-600">تعديل سريع:</span>
+                                        <span class="text-[11px] font-bold text-slate-600">درجة سريعة:</span>
                                         <button type="button" onclick="setGradingQuickScore('${scoreId}',0)" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100">0</button>
                                         <button type="button" onclick="setGradingQuickScore('${scoreId}',${halfDeg})" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold hover:bg-amber-100">نصف (${halfDeg})</button>
                                         <button type="button" onclick="setGradingQuickScore('${scoreId}',${maxDeg})" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold hover:bg-emerald-100">كاملة (${maxDeg})</button>
                                     </div>
                                     <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                                        <input type="number" step="0.5" min="0" max="${maxDeg}" id="${scoreId}" value="${currentScore}" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-sky-600">
-                                        <input type="text" id="${fbId}" placeholder="ملاحظة اختيارية على هذا السؤال..." class="md:col-span-2 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-sky-600">
+                                        <input type="number" step="0.5" min="0" max="${maxDeg}" id="${scoreId}" value="${curScore}" class="px-3 py-2.5 bg-white border border-amber-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-sky-600">
+                                        <input type="text" id="${fbId}" placeholder="ملاحظة أو تصحيح مختصر للطالب..." value="${escapeHtml(curFb)}" class="md:col-span-2 px-3 py-2.5 bg-white border border-amber-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-sky-600">
                                     </div>
                                 </div>
                             </div>
                         `;
-                    }
+                    }).join("")
+                    : `<div class="p-3.5 bg-sky-50 border border-sky-200 rounded-xl text-xs font-bold text-sky-950">لا توجد أسئلة مقالية في هذا الاختبار؛ تم حساب الاختياري تلقائياً. اضغط «اعتماد النتيجة للطالب» لإظهارها.</div>`;
 
-                    const curScore = sub.essayScores?.[idx] ?? sub.essayScores?.[String(idx)] ?? 0;
-                    const curFb = (sub.essayFeedbacks?.[idx] ?? sub.essayFeedbacks?.[String(idx)]) || "";
-                    return `
-                        <div class="rounded-2xl border border-amber-200 bg-amber-50/20 overflow-hidden">
-                            <div class="px-4 py-2.5 bg-amber-50 flex flex-wrap justify-between items-center gap-2 text-xs font-bold text-slate-900">
-                                <span>سؤال ${idx + 1} (مقالي): ${escapeHtml(q.text)}</span>
-                                <span class="px-2.5 py-0.5 rounded-lg bg-white text-amber-900 border border-amber-200">من ${maxDeg}</span>
-                            </div>
-                            <div class="p-4 space-y-3">
-                                ${imgHtml}
-                                <div class="p-3.5 bg-white rounded-xl border border-amber-100 text-xs text-slate-800 leading-relaxed">
-                                    <span class="block font-black text-amber-900 mb-1">إجابة الطالب:</span>
-                                    ${ans ? escapeHtml(ans) : '<span class="text-slate-400">لم يكتب إجابة</span>'}
-                                </div>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-[11px] font-bold text-slate-600">درجة سريعة:</span>
-                                    <button type="button" onclick="setGradingQuickScore('${scoreId}',0)" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100">0</button>
-                                    <button type="button" onclick="setGradingQuickScore('${scoreId}',${halfDeg})" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold hover:bg-amber-100">نصف (${halfDeg})</button>
-                                    <button type="button" onclick="setGradingQuickScore('${scoreId}',${maxDeg})" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold hover:bg-emerald-100">كاملة (${maxDeg})</button>
-                                </div>
-                                <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                                    <input type="number" step="0.5" min="0" max="${maxDeg}" id="${scoreId}" value="${curScore}" class="px-3 py-2.5 bg-white border border-amber-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-sky-600">
-                                    <input type="text" id="${fbId}" placeholder="ملاحظة أو تصحيح مختصر للطالب..." value="${escapeHtml(curFb)}" class="md:col-span-2 px-3 py-2.5 bg-white border border-amber-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-sky-600">
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }).join("");
+                let autoMcqScore = 0;
+                questions.forEach((q, idx) => {
+                    if (q.type !== "mcq") return;
+                    const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
+                    const keyObj = examKeys?.[idx] ?? examKeys?.[String(idx)];
+                    if (keyObj && ans !== null && ans !== undefined && toNum(ans, -2) === toNum(keyObj.correctIndex, -1)) {
+                        autoMcqScore += Math.max(0, toNum(q.degree));
+                    }
+                });
 
                 el.innerHTML += `
                     <div class="p-5 glass-card rounded-[24px] space-y-4">
                         <div class="flex flex-wrap justify-between items-center gap-2">
                             <div>
                                 <h4 class="font-bold text-sm text-slate-900">الطالب: ${escapeHtml(sub.studentName || "مجهول")}</h4>
-                                <p class="text-xs text-sky-800">الاختبار: ${escapeHtml(sub.examTitle)} | درجة MCQ الأولية: ${toNum(sub.mcqScore)}</p>
+                                <p class="text-xs text-sky-800">الاختبار: ${escapeHtml(sub.examTitle)} | درجة MCQ التلقائية: ${autoMcqScore}</p>
                             </div>
                             <span class="text-xs px-3 py-1 bg-sky-50 text-sky-800 rounded-xl border border-sky-200 font-bold">${escapeHtml(sub.status)}</span>
                         </div>
                         <div class="space-y-3">${qHtml}</div>
-                        <button type="button" onclick="saveAdminGrading('${subId}','${sub.examId}')" class="w-full py-3.5 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs rounded-xl shadow-md transition">حفظ تصحيح المقالي والاختياري واعتماد النتيجة للطالب</button>
+                        <button type="button" onclick="saveAdminGrading('${subId}','${sub.examId}')" class="w-full py-3.5 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs rounded-xl shadow-md transition">حفظ تصحيح المقالي واعتماد النتيجة للطالب</button>
                     </div>
                 `;
             });
@@ -1518,35 +1580,45 @@
                 if (examSnap.exists()) exam = examSnap.val();
             } catch (_) {}
 
+            let keys = {};
+            try {
+                const keysSnap = await get(ref(db, `qm2AnswerKeys/${examId}`));
+                if (keysSnap.exists()) keys = keysSnap.val();
+            } catch (_) {}
+
             const questions = getSubmissionQuestions(sub, exam);
+            const effectiveKeys = getSubmissionKeys(sub, keys);
+            const answers = sub.studentAnswers || {};
 
             const essayScores = {};
             const essayFeedbacks = {};
             let totalEssay = 0;
-            let totalMcq = 0;
+            let autoMcq = 0;
             let totalPossible = 0;
-            let hasMcq = false;
 
             questions.forEach((q, idx) => {
                 const maxDeg = Math.max(0, toNum(q.degree));
                 totalPossible += maxDeg;
 
-                const scoreEl = document.getElementById(`grade_score_${subId}_${idx}`);
-                const fbEl = document.getElementById(`grade_feedback_${subId}_${idx}`);
-                const clamped = scoreEl ? Math.min(maxDeg, Math.max(0, toNum(scoreEl.value))) : 0;
-                const fb = fbEl ? fbEl.value.trim() : "";
-
-                if (q.type === "essay") {
+                if (q.type === "mcq") {
+                    const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
+                    const keyObj = effectiveKeys?.[idx] ?? effectiveKeys?.[String(idx)];
+                    if (keyObj && ans !== null && ans !== undefined && toNum(ans, -2) === toNum(keyObj.correctIndex, -1)) {
+                        autoMcq += maxDeg;
+                    }
+                } else {
+                    const scoreEl = document.getElementById(`grade_score_${subId}_${idx}`);
+                    const fbEl = document.getElementById(`grade_feedback_${subId}_${idx}`);
+                    const clamped = scoreEl ? Math.min(maxDeg, Math.max(0, toNum(scoreEl.value))) : 0;
+                    const fb = fbEl ? fbEl.value.trim() : "";
                     essayScores[idx] = clamped;
                     essayFeedbacks[idx] = fb;
                     totalEssay += clamped;
-                } else {
-                    hasMcq = true;
-                    totalMcq += clamped;
                 }
             });
 
             const payload = {
+                mcqScore: autoMcq,
                 essayScores,
                 essayFeedbacks,
                 essayScore: totalEssay,
@@ -1554,10 +1626,9 @@
                 totalPossible: totalPossible || toNum(sub.totalPossible) || toNum(sub.totalMcqPossible),
                 status: "تم التصحيح"
             };
-            if (hasMcq) payload.mcqScore = totalMcq;
 
             await update(ref(db, `qm2Submissions/${subId}`), payload);
-            showToast("تم حفظ التصحيح واعتماد النتيجة للطالب بنجاح!");
+            showToast("تم حفظ تصحيح المقالي واعتماد النتيجة للطالب بنجاح!");
             await Promise.all([loadAdminSubmissions(), loadAdminStudentsAnalytics()]);
         };
     </script>
