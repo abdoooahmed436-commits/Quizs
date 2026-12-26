@@ -141,6 +141,42 @@
 <body class="min-h-screen flex flex-col justify-between selection:bg-sky-600 selection:text-white">
     <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden px-6 py-3 rounded-2xl shadow-xl text-white font-semibold transition-all duration-300"></div>
 
+    <!-- نافذة تعديل الامتحان -->
+    <div id="editExamModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden my-auto">
+            <div class="px-6 py-4 bg-slate-900 text-white flex justify-between items-center">
+                <div>
+                    <h3 class="text-base font-black">تعديل الاختبار</h3>
+                    <p class="text-[11px] text-white/60">تعديل البيانات والأسئلة ومفاتيح الإجابة</p>
+                </div>
+                <button type="button" onclick="closeEditExamModal()" class="px-3 py-1.5 bg-white/10 hover:bg-rose-500 rounded-xl text-xs font-bold transition">إغلاق ✕</button>
+            </div>
+
+            <div class="p-6 space-y-5 overflow-y-auto flex-grow">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <input type="text" id="editExamTitle" placeholder="عنوان الاختبار" class="md:col-span-2 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-600">
+                    <input type="number" id="editExamDuration" min="1" placeholder="المدة بالدقائق" class="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-600">
+                </div>
+                <textarea id="editExamDesc" placeholder="وصف الاختبار" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-600"></textarea>
+
+                <div class="flex flex-wrap justify-between items-center gap-2 border-t pt-4">
+                    <h4 class="text-sm font-black text-slate-900">الأسئلة (<span id="editQuestionsCount">0</span>)</h4>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="addQuestionToEditList('mcq')" class="px-3 py-1.5 bg-sky-100 hover:bg-sky-200 text-sky-950 rounded-xl text-xs font-bold transition">+ سؤال اختياري</button>
+                        <button type="button" onclick="addQuestionToEditList('essay')" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl text-xs font-bold transition">+ سؤال مقالي</button>
+                    </div>
+                </div>
+
+                <div id="editQuestionsContainer" class="space-y-4"></div>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t flex flex-wrap justify-end gap-2">
+                <button type="button" onclick="closeEditExamModal()" class="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition">إلغاء</button>
+                <button type="button" id="saveEditedExamBtn" onclick="saveEditedExam()" class="px-6 py-2.5 bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-xs font-black shadow-md transition">حفظ التعديلات</button>
+            </div>
+        </div>
+    </div>
+
     <main class="flex-grow container mx-auto px-4 py-6 max-w-5xl">
 
         <!-- 1. الرئيسية -->
@@ -439,6 +475,8 @@
         const state = {
             currentUser: null,
             draftQuestions: [],
+            editingExamId: null,
+            editingQuestions: [],
             activeExamId: null,
             activeExamTotalQuestions: 0,
             timerId: null,
@@ -878,12 +916,15 @@
                 if (exam.status === "active") {
                     count++;
                     el.innerHTML += `
-                        <div class="p-4 bg-white rounded-2xl border border-slate-200 flex justify-between items-center shadow-sm">
+                        <div class="p-4 bg-white rounded-2xl border border-slate-200 flex flex-wrap justify-between items-center gap-3 shadow-sm">
                             <div>
                                 <h4 class="font-bold text-sm text-slate-900">${escapeHtml(exam.title)}</h4>
                                 <p class="text-xs text-slate-500">${escapeHtml(exam.description || "")} | المدة: ${exam.duration} دقيقة</p>
                             </div>
-                            <button type="button" onclick="endExam('${child.key}')" class="px-3.5 py-2 bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-bold rounded-xl transition">إنهاء وإخفاء</button>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="openEditExamModal('${child.key}')" class="px-3.5 py-2 bg-sky-100 text-sky-900 hover:bg-sky-600 hover:text-white text-xs font-bold rounded-xl transition">تعديل</button>
+                                <button type="button" onclick="endExam('${child.key}')" class="px-3.5 py-2 bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-bold rounded-xl transition">إنهاء وإخفاء</button>
+                            </div>
                         </div>
                     `;
                 }
@@ -896,6 +937,220 @@
             showToast("تم إنهاء الاختبار وإرساله للأرشيف.");
             loadAdminActiveExams();
             loadAdminArchivedExams();
+        };
+
+        window.restoreExamFromArchive = async function (examId) {
+            await update(ref(db, `qm2Exams/${examId}`), { status: "active" });
+            showToast("تم إرجاع الاختبار إلى الاختبارات النشطة.");
+            loadAdminArchivedExams();
+            loadAdminActiveExams();
+        };
+
+        function syncEditQuestionsFromDOM() {
+            const items = [];
+            for (let i = 0; i < state.editingQuestions.length; i++) {
+                const type = state.editingQuestions[i].type === "essay" ? "essay" : "mcq";
+                const text = document.getElementById(`edit_q_text_${i}`)?.value.trim() || "";
+                const degree = Math.max(0.5, toNum(document.getElementById(`edit_q_deg_${i}`)?.value, 1));
+                const imageUrl = document.getElementById(`edit_q_img_${i}`)?.value.trim() || "";
+
+                if (type === "mcq") {
+                    const options = [0, 1, 2, 3].map((o) => document.getElementById(`edit_q_opt_${i}_${o}`)?.value.trim() || "");
+                    const correctIndex = toNum(document.getElementById(`edit_q_correct_${i}`)?.value, 0);
+                    const explanation = document.getElementById(`edit_q_exp_${i}`)?.value.trim() || "";
+                    items.push({ type: "mcq", text, degree, imageUrl, options, correctIndex, explanation });
+                } else {
+                    items.push({ type: "essay", text, degree, imageUrl });
+                }
+            }
+            state.editingQuestions = items;
+        }
+
+        function renderEditQuestionsList() {
+            const container = document.getElementById("editQuestionsContainer");
+            const countEl = document.getElementById("editQuestionsCount");
+            if (!container) return;
+            if (countEl) countEl.textContent = state.editingQuestions.length;
+
+            if (!state.editingQuestions.length) {
+                container.innerHTML = '<p class="text-xs text-slate-500 bg-slate-50 p-4 rounded-2xl border border-slate-200">لا توجد أسئلة في هذا الاختبار حالياً. أضف سؤالاً من الأزرار بالأعلى.</p>';
+                return;
+            }
+
+            container.innerHTML = state.editingQuestions.map((q, i) => {
+                const isMcq = q.type !== "essay";
+                const opts = toArray(q.options);
+                const mcqHtml = isMcq ? `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        ${[0, 1, 2, 3].map((o) => `
+                            <input type="text" id="edit_q_opt_${i}_${o}" value="${escapeHtml(opts[o] || "")}" placeholder="الخيار ${LETTERS_AR[o]}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-sky-600">
+                        `).join("")}
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <select id="edit_q_correct_${i}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-sky-600">
+                            ${[0, 1, 2, 3].map((o) => `<option value="${o}" ${toNum(q.correctIndex) === o ? "selected" : ""}>الإجابة الصحيحة: الخيار ${LETTERS_AR[o]}</option>`).join("")}
+                        </select>
+                        <input type="text" id="edit_q_exp_${i}" value="${escapeHtml(q.explanation || "")}" placeholder="تفسير الإجابة (اختياري)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-sky-600">
+                    </div>
+                ` : "";
+
+                return `
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-xs">
+                        <div class="flex justify-between items-center gap-2">
+                            <span class="text-xs font-black text-slate-900">سؤال ${i + 1} (${isMcq ? "اختياري" : "مقالي"})</span>
+                            <button type="button" onclick="removeQuestionFromEditList(${i})" class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white rounded-lg text-xs font-bold transition">حذف</button>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+                            <input type="text" id="edit_q_text_${i}" value="${escapeHtml(q.text || "")}" placeholder="نص السؤال" class="md:col-span-3 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-sky-600">
+                            <input type="number" step="0.5" min="0.5" id="edit_q_deg_${i}" value="${toNum(q.degree, 1)}" placeholder="الدرجة" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-sky-600">
+                        </div>
+                        <input type="text" id="edit_q_img_${i}" value="${escapeHtml(q.imageUrl || "")}" placeholder="رابط صورة السؤال (اختياري)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-sky-600">
+                        ${mcqHtml}
+                    </div>
+                `;
+            }).join("");
+        }
+
+        window.addQuestionToEditList = function (type) {
+            syncEditQuestionsFromDOM();
+            if (type === "mcq") {
+                state.editingQuestions.push({
+                    type: "mcq",
+                    text: "",
+                    degree: 1,
+                    imageUrl: "",
+                    options: ["", "", "", ""],
+                    correctIndex: 0,
+                    explanation: ""
+                });
+            } else {
+                state.editingQuestions.push({
+                    type: "essay",
+                    text: "",
+                    degree: 5,
+                    imageUrl: ""
+                });
+            }
+            renderEditQuestionsList();
+        };
+
+        window.removeQuestionFromEditList = function (index) {
+            syncEditQuestionsFromDOM();
+            state.editingQuestions.splice(index, 1);
+            renderEditQuestionsList();
+        };
+
+        window.openEditExamModal = async function (examId) {
+            try {
+                const [examSnap, keysSnap] = await Promise.all([
+                    get(ref(db, `qm2Exams/${examId}`)),
+                    get(ref(db, `qm2AnswerKeys/${examId}`)).catch(() => null)
+                ]);
+                if (!examSnap.exists()) {
+                    showToast("تعذر العثور على الاختبار.", true);
+                    return;
+                }
+                const exam = examSnap.val();
+                const keys = keysSnap && keysSnap.exists() ? keysSnap.val() : {};
+
+                state.editingExamId = examId;
+                document.getElementById("editExamTitle").value = exam.title || "";
+                document.getElementById("editExamDesc").value = exam.description || "";
+                document.getElementById("editExamDuration").value = toNum(exam.duration, 15);
+
+                const rawQuestions = toArray(exam.questions);
+                state.editingQuestions = rawQuestions.map((q, idx) => {
+                    const keyObj = keys?.[idx] ?? keys?.[String(idx)] ?? {};
+                    return {
+                        type: q.type === "essay" ? "essay" : "mcq",
+                        text: q.text || "",
+                        degree: toNum(q.degree, 1),
+                        imageUrl: q.imageUrl || "",
+                        options: toArray(q.options),
+                        correctIndex: toNum(keyObj.correctIndex, 0),
+                        explanation: keyObj.explanation || ""
+                    };
+                });
+
+                renderEditQuestionsList();
+                document.getElementById("editExamModal").classList.remove("hidden");
+            } catch (err) {
+                showToast("خطأ أثناء فتح التعديل: " + err.message, true);
+            }
+        };
+
+        window.closeEditExamModal = function () {
+            state.editingExamId = null;
+            state.editingQuestions = [];
+            document.getElementById("editExamModal").classList.add("hidden");
+        };
+
+        window.saveEditedExam = async function () {
+            if (!state.editingExamId) return;
+            syncEditQuestionsFromDOM();
+
+            const title = document.getElementById("editExamTitle").value.trim();
+            const description = document.getElementById("editExamDesc").value.trim();
+            const duration = toNum(document.getElementById("editExamDuration").value);
+
+            if (!title || duration <= 0 || state.editingQuestions.length === 0) {
+                showToast("أدخل العنوان والمدة وسؤالاً واحداً على الأقل.", true);
+                return;
+            }
+
+            const answerKeys = {};
+            const sanitizedQuestions = [];
+
+            for (let i = 0; i < state.editingQuestions.length; i++) {
+                const q = state.editingQuestions[i];
+                if (!q.text || q.degree <= 0) {
+                    showToast(`تأكد من نص ودرجة السؤال رقم ${i + 1}.`, true);
+                    return;
+                }
+                const copy = {
+                    id: i,
+                    type: q.type,
+                    text: q.text,
+                    degree: q.degree,
+                    imageUrl: q.imageUrl || ""
+                };
+                if (q.type === "mcq") {
+                    const opts = toArray(q.options);
+                    if (opts.length < 4 || opts.some((o) => !o)) {
+                        showToast(`أكمل خيارات السؤال الاختياري رقم ${i + 1}.`, true);
+                        return;
+                    }
+                    copy.options = opts.slice(0, 4);
+                    answerKeys[i] = {
+                        correctIndex: toNum(q.correctIndex, 0),
+                        explanation: q.explanation || ""
+                    };
+                }
+                sanitizedQuestions.push(copy);
+            }
+
+            const btn = document.getElementById("saveEditedExamBtn");
+            if (btn) btn.disabled = true;
+
+            try {
+                const examId = state.editingExamId;
+                await update(ref(db, `qm2Exams/${examId}`), {
+                    title,
+                    description,
+                    duration,
+                    questions: sanitizedQuestions,
+                    updatedAt: new Date().toISOString()
+                });
+                await set(ref(db, `qm2AnswerKeys/${examId}`), answerKeys);
+
+                closeEditExamModal();
+                showToast("تم حفظ تعديلات الاختبار بنجاح!");
+                await Promise.all([loadAdminActiveExams(), loadAdminArchivedExams()]);
+            } catch (err) {
+                showToast("خطأ أثناء حفظ التعديلات: " + err.message, true);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
         };
 
         window.loadAdminArchivedExams = async function () {
@@ -913,12 +1168,16 @@
                 if (exam.status === "archived") {
                     count++;
                     el.innerHTML += `
-                        <div class="p-4 bg-white rounded-2xl border border-slate-200 flex justify-between items-center gap-3">
+                        <div class="p-4 bg-white rounded-2xl border border-slate-200 flex flex-wrap justify-between items-center gap-3">
                             <div>
                                 <h4 class="font-bold text-sm text-slate-900">${escapeHtml(exam.title)} (منتهي)</h4>
                                 <p class="text-xs text-slate-500">المدة: ${exam.duration} دقيقة • تم الأرشفة.</p>
                             </div>
-                            <button type="button" onclick="deleteSingleArchivedExam('${child.key}')" class="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-bold rounded-xl border border-rose-200 transition">مسح</button>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="restoreExamFromArchive('${child.key}')" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white text-xs font-bold rounded-xl border border-emerald-200 transition">إرجاع للنشط</button>
+                                <button type="button" onclick="openEditExamModal('${child.key}')" class="px-3 py-1.5 bg-sky-50 text-sky-800 hover:bg-sky-600 hover:text-white text-xs font-bold rounded-xl border border-sky-200 transition">تعديل</button>
+                                <button type="button" onclick="deleteSingleArchivedExam('${child.key}')" class="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-bold rounded-xl border border-rose-200 transition">مسح</button>
+                            </div>
                         </div>
                     `;
                 }
@@ -1276,7 +1535,6 @@
                 let mcqScore = 0;
                 let totalMcqPossible = 0;
                 let totalPossible = 0;
-                let hasEssay = false;
 
                 questions.forEach((q, idx) => {
                     const deg = Math.max(0, toNum(q.degree));
@@ -1290,7 +1548,6 @@
                             mcqScore += deg;
                         }
                     } else {
-                        hasEssay = true;
                         const area = document.querySelector(`textarea[name="q_${idx}"]`);
                         studentAnswers[idx] = area ? area.value : "";
                     }
