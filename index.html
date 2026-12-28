@@ -177,6 +177,35 @@
         </div>
     </div>
 
+    <!-- نافذة إعادة تصحيح سؤال بسؤال -->
+    <div id="regradeModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden my-auto">
+            <div class="px-6 py-4 bg-slate-900 text-white flex justify-between items-center">
+                <div>
+                    <h3 class="text-base font-black">إعادة تصحيح سؤال بسؤال</h3>
+                    <p id="regradeModalSubtitle" class="text-[11px] text-white/60">تعديل درجات وملاحظات كل سؤال على حدة</p>
+                </div>
+                <button type="button" onclick="closeRegradeModal()" class="px-3 py-1.5 bg-white/10 hover:bg-rose-500 rounded-xl text-xs font-bold transition">إغلاق ✕</button>
+            </div>
+
+            <div class="p-6 space-y-4 overflow-y-auto flex-grow">
+                <div id="regradeQuestionsContainer" class="space-y-4"></div>
+                <div class="pt-3 border-t">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظة عامة على الامتحان (تظهر للطالب)</label>
+                    <input type="text" id="regradeGeneralFeedback" placeholder="مثال: تمت مراجعة السؤال الثالث وإضافة درجته..." class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-sky-600">
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t flex flex-wrap justify-between items-center gap-2">
+                <span id="regradeLiveTotal" class="text-xs font-black text-sky-900">المجموع الجديد: 0</span>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeRegradeModal()" class="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition">إلغاء</button>
+                    <button type="button" id="saveRegradeModalBtn" onclick="saveRegradeModal()" class="px-6 py-2.5 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-black shadow-md transition">حفظ إعادة التصحيح</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <main class="flex-grow container mx-auto px-4 py-6 max-w-5xl">
 
         <!-- 1. الرئيسية -->
@@ -481,6 +510,7 @@
             draftQuestions: [],
             editingExamId: null,
             editingQuestions: [],
+            regradeContext: null,
             activeExamId: null,
             activeExamTotalQuestions: 0,
             activeExamEndTime: null,
@@ -1201,6 +1231,169 @@
             }
         };
 
+        // --- إعادة تصحيح سؤال بسؤال ---
+        window.recalcRegradeModalTotal = function () {
+            if (!state.regradeContext) return;
+            let total = 0;
+            state.regradeContext.questions.forEach((q, idx) => {
+                const maxDeg = Math.max(0, toNum(q.degree));
+                const inp = document.getElementById(`regrade_q_score_${idx}`);
+                const val = inp ? Math.min(maxDeg, Math.max(0, toNum(inp.value))) : 0;
+                total += val;
+            });
+            const el = document.getElementById("regradeLiveTotal");
+            if (el) el.textContent = `المجموع الجديد: ${total} / ${state.regradeContext.totalPossible}`;
+        };
+
+        window.openRegradeModal = async function (subId, examId) {
+            const subSnap = await get(ref(db, `qm2Submissions/${subId}`));
+            if (!subSnap.exists()) {
+                showToast("تعذر العثور على التسليم.", true);
+                return;
+            }
+            const sub = subSnap.val();
+            const targetExamId = examId || sub.examId;
+
+            let exam = {};
+            try {
+                const examSnap = await get(ref(db, `qm2Exams/${targetExamId}`));
+                if (examSnap.exists()) exam = examSnap.val();
+            } catch (_) {}
+
+            let keys = {};
+            try {
+                const keysSnap = await get(ref(db, `qm2AnswerKeys/${targetExamId}`));
+                if (keysSnap.exists()) keys = keysSnap.val();
+            } catch (_) {}
+
+            const questions = getSubmissionQuestions(sub, exam);
+            const effectiveKeys = getSubmissionKeys(sub, keys);
+            const answers = sub.studentAnswers || {};
+            const essayScores = sub.essayScores || {};
+            const essayFeedbacks = sub.essayFeedbacks || {};
+
+            let totalPossible = 0;
+            const container = document.getElementById("regradeQuestionsContainer");
+
+            container.innerHTML = questions.map((q, idx) => {
+                const maxDeg = Math.max(0, toNum(q.degree));
+                totalPossible += maxDeg;
+                const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
+                const keyObj = effectiveKeys?.[idx] ?? effectiveKeys?.[String(idx)];
+                const fbVal = essayFeedbacks[idx] ?? essayFeedbacks[String(idx)] ?? "";
+
+                let answerPreview = "";
+                let defaultScore = 0;
+
+                if (q.type === "mcq") {
+                    const opts = toArray(q.options);
+                    const hasKey = keyObj && keyObj.correctIndex !== undefined && keyObj.correctIndex !== null && keyObj.correctIndex !== "";
+                    const correctIdx = hasKey ? toNum(keyObj.correctIndex, -1) : -1;
+                    const answered = ans !== null && ans !== undefined && ans !== "";
+                    const studentIdx = answered ? toNum(ans, -2) : -2;
+                    const isRight = hasKey && answered && studentIdx === correctIdx;
+                    defaultScore = isRight ? maxDeg : 0;
+
+                    answerPreview = `
+                        <p class="text-xs text-slate-700"><b>إجابة الطالب:</b> ${answered ? `${LETTERS_AR[studentIdx] || studentIdx} - ${escapeHtml(opts[studentIdx] || "")}` : "لم يجب"}</p>
+                        <p class="text-xs text-emerald-800"><b>الإجابة الصحيحة:</b> ${hasKey ? `${LETTERS_AR[correctIdx] || correctIdx} - ${escapeHtml(opts[correctIdx] || "")}` : "غير متاح"}</p>
+                    `;
+                } else {
+                    defaultScore = Math.min(maxDeg, Math.max(0, toNum(essayScores[idx] ?? essayScores[String(idx)] ?? 0)));
+                    answerPreview = `<p class="text-xs text-slate-700"><b>إجابة الطالب:</b> ${escapeHtml(ans || "لم يكتب إجابة")}</p>`;
+                }
+
+                return `
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <span class="text-xs font-black text-slate-900">سؤال ${idx + 1} (${q.type === "mcq" ? "اختياري" : "مقالي"}): ${escapeHtml(q.text)}</span>
+                            <span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-950 text-xs font-extrabold">من ${maxDeg}</span>
+                        </div>
+                        ${answerPreview}
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                            <input type="number" step="0.5" min="0" max="${maxDeg}" id="regrade_q_score_${idx}" value="${defaultScore}" oninput="recalcRegradeModalTotal()" class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold">
+                            <input type="text" id="regrade_q_fb_${idx}" value="${escapeHtml(fbVal)}" placeholder="ملاحظة على هذا السؤال..." class="md:col-span-2 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            state.regradeContext = { subId, examId: targetExamId, sub, questions, effectiveKeys, totalPossible };
+            document.getElementById("regradeModalSubtitle").textContent = `الطالب: ${sub.studentName || "طالب"} • الاختبار: ${sub.examTitle || ""}`;
+            document.getElementById("regradeGeneralFeedback").value = sub.feedback || "";
+            window.recalcRegradeModalTotal();
+            document.getElementById("regradeModal").classList.remove("hidden");
+        };
+
+        window.closeRegradeModal = function () {
+            state.regradeContext = null;
+            document.getElementById("regradeModal").classList.add("hidden");
+        };
+
+        window.saveRegradeModal = async function () {
+            if (!state.regradeContext) return;
+            const { subId, sub, questions, effectiveKeys, totalPossible } = state.regradeContext;
+
+            const prevStats = computeSubmissionStats(sub, {}, effectiveKeys);
+            const essayScores = { ...(sub.essayScores || {}) };
+            const essayFeedbacks = { ...(sub.essayFeedbacks || {}) };
+
+            let mcqScore = 0;
+            let essayScore = 0;
+
+            questions.forEach((q, idx) => {
+                const maxDeg = Math.max(0, toNum(q.degree));
+                const scoreEl = document.getElementById(`regrade_q_score_${idx}`);
+                const fbEl = document.getElementById(`regrade_q_fb_${idx}`);
+                const clamped = scoreEl ? Math.min(maxDeg, Math.max(0, toNum(scoreEl.value))) : 0;
+                const fb = fbEl ? fbEl.value.trim() : "";
+
+                if (q.type === "mcq") {
+                    mcqScore += clamped;
+                } else {
+                    essayScores[idx] = clamped;
+                    essayScore += clamped;
+                }
+                essayFeedbacks[idx] = fb;
+            });
+
+            const finalTotal = totalPossible || toNum(sub.totalPossible) || toNum(sub.totalMcqPossible);
+            const newScore = finalTotal > 0 ? Math.min(finalTotal, Math.max(0, mcqScore + essayScore)) : mcqScore + essayScore;
+            const generalFeedback = document.getElementById("regradeGeneralFeedback")?.value.trim() || "";
+
+            const btn = document.getElementById("saveRegradeModalBtn");
+            if (btn) btn.disabled = true;
+
+            try {
+                await update(ref(db, `qm2Submissions/${subId}`), {
+                    mcqScore,
+                    essayScore,
+                    essayScores,
+                    essayFeedbacks,
+                    feedback: generalFeedback,
+                    answerKeysSnapshot: effectiveKeys,
+                    totalPossible: finalTotal,
+                    essayGraded: true,
+                    status: "تم التصحيح",
+                    regradedAt: new Date().toISOString(),
+                    regradeAudit: {
+                        previousScore: prevStats.finalScore,
+                        newScore,
+                        previousTotalPossible: prevStats.totalPossible,
+                        newTotalPossible: finalTotal
+                    }
+                });
+
+                closeRegradeModal();
+                showToast(`تم حفظ إعادة التصحيح (${prevStats.finalScore} ← ${newScore}).`);
+                await Promise.all([loadAdminSubmissions(), loadAdminStudentsAnalytics()]);
+            } catch (err) {
+                showToast("خطأ أثناء حفظ إعادة التصحيح: " + err.message, true);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        };
+
         window.loadAdminArchivedExams = async function () {
             const snap = await get(ref(db, "qm2Exams"));
             const el = document.getElementById("adminArchivedExamsList");
@@ -1283,96 +1476,6 @@
             await Promise.all([loadAdminStudentsAnalytics(), loadAdminSubmissions()]);
         };
 
-        window.regradeSubmissionFull = async function (subId, examId, manualEssayOverrides = null) {
-            const subSnap = await get(ref(db, `qm2Submissions/${subId}`));
-            if (!subSnap.exists()) {
-                showToast("تعذر العثور على التسليم.", true);
-                return;
-            }
-            const sub = subSnap.val();
-            const targetExamId = examId || sub.examId;
-
-            let exam = {};
-            try {
-                const examSnap = await get(ref(db, `qm2Exams/${targetExamId}`));
-                if (examSnap.exists()) exam = examSnap.val();
-            } catch (_) {}
-
-            let keys = {};
-            try {
-                const keysSnap = await get(ref(db, `qm2AnswerKeys/${targetExamId}`));
-                if (keysSnap.exists()) keys = keysSnap.val();
-            } catch (_) {}
-
-            const questions = getSubmissionQuestions(sub, exam);
-            const effectiveKeys = getSubmissionKeys(sub, keys);
-            const answers = sub.studentAnswers || {};
-
-            const prevStats = computeSubmissionStats(sub, exam, effectiveKeys);
-            const essayScores = { ...(sub.essayScores || {}) };
-            const essayFeedbacks = { ...(sub.essayFeedbacks || {}) };
-
-            let mcqScore = 0;
-            let totalMcqPossible = 0;
-            let totalPossible = 0;
-            let essayScore = 0;
-
-            questions.forEach((q, idx) => {
-                const maxDeg = Math.max(0, toNum(q.degree));
-                totalPossible += maxDeg;
-
-                if (q.type === "mcq") {
-                    totalMcqPossible += maxDeg;
-                    const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
-                    const keyObj = effectiveKeys?.[idx] ?? effectiveKeys?.[String(idx)];
-                    const hasKey = keyObj && keyObj.correctIndex !== undefined && keyObj.correctIndex !== null && keyObj.correctIndex !== "";
-                    const answered = ans !== null && ans !== undefined && ans !== "";
-                    if (hasKey && answered && toNum(ans, -2) === toNum(keyObj.correctIndex, -1)) {
-                        mcqScore += maxDeg;
-                    }
-                } else {
-                    const override = manualEssayOverrides?.[idx];
-                    const rawScore = override && override.score !== undefined
-                        ? override.score
-                        : (essayScores[idx] ?? essayScores[String(idx)] ?? 0);
-                    const clamped = Math.min(maxDeg, Math.max(0, toNum(rawScore)));
-                    essayScores[idx] = clamped;
-                    essayScore += clamped;
-
-                    if (override && override.feedback !== undefined) {
-                        essayFeedbacks[idx] = String(override.feedback).trim();
-                    }
-                }
-            });
-
-            const finalTotalPossible = totalPossible || toNum(sub.totalPossible) || toNum(sub.totalMcqPossible);
-            const newScore = finalTotalPossible > 0
-                ? Math.min(finalTotalPossible, Math.max(0, mcqScore + essayScore))
-                : Math.max(0, mcqScore + essayScore);
-
-            await update(ref(db, `qm2Submissions/${subId}`), {
-                mcqScore,
-                essayScores,
-                essayFeedbacks,
-                essayScore,
-                answerKeysSnapshot: effectiveKeys,
-                totalMcqPossible,
-                totalPossible: finalTotalPossible,
-                essayGraded: true,
-                status: "تم التصحيح",
-                regradedAt: new Date().toISOString(),
-                regradeAudit: {
-                    previousScore: prevStats.finalScore,
-                    newScore,
-                    previousTotalPossible: prevStats.totalPossible,
-                    newTotalPossible: finalTotalPossible
-                }
-            });
-
-            showToast(`تمت إعادة التصحيح (${prevStats.finalScore} ← ${newScore}).`);
-            await Promise.all([loadAdminSubmissions(), loadAdminStudentsAnalytics()]);
-        };
-
         window.loadAdminStudentsAnalytics = async function () {
             const [subsSnap, examsSnap] = await Promise.all([
                 get(ref(db, "qm2Submissions")),
@@ -1447,11 +1550,11 @@
                                 <input type="number" step="0.5" min="0" id="override_essay_${it.subId}" value="${it.essayScore}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold">
                             </div>
                             <div class="col-span-2 sm:col-span-1">
-                                <label class="block text-[10px] font-bold text-slate-500">ملاحظة</label>
+                                <label class="block text-[10px] font-bold text-slate-500">ملاحظة عامة</label>
                                 <input type="text" id="override_note_${it.subId}" value="${escapeHtml(it.feedback)}" placeholder="ملاحظة للطالب" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
                             </div>
                             <button type="button" onclick="overrideSubmissionScore('${it.subId}')" class="col-span-2 sm:col-span-1 py-2 px-3 bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-lg text-xs transition mt-3 sm:mt-4">حفظ التعديل</button>
-                            <button type="button" onclick="regradeSubmissionFull('${it.subId}','${it.examId}')" class="col-span-2 sm:col-span-1 py-2 px-3 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-lg text-xs transition mt-3 sm:mt-4">إعادة تصحيح كاملة</button>
+                            <button type="button" onclick="openRegradeModal('${it.subId}','${it.examId}')" class="col-span-2 sm:col-span-1 py-2 px-3 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-lg text-xs transition mt-3 sm:mt-4">إعادة تصحيح الأسئلة</button>
                         </div>
                     </div>
                 `).join("");
@@ -1836,6 +1939,10 @@
 
             const { totalPossible, finalScore, pct, correct, wrong } = computeSubmissionStats(sub, exam, effectiveKeys);
 
+            const generalNoteHtml = sub.feedback
+                ? `<div class="p-3.5 bg-sky-50 border border-sky-200 rounded-2xl text-xs font-bold text-sky-950">ملاحظة عامة من الأدمن: ${escapeHtml(sub.feedback)}</div>`
+                : "";
+
             const summaryHtml = `
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 glass-card p-4 rounded-[24px] text-center">
                     <div class="p-3 bg-orange-50 border border-orange-100 rounded-xl"><div class="text-xs text-orange-800">النسبة المئوية</div><div class="text-lg font-black text-orange-700">${pct}%</div></div>
@@ -1844,6 +1951,7 @@
                     <div class="p-3 bg-sky-50 border border-sky-100 rounded-xl"><div class="text-xs text-sky-800">درجة الطالب</div><div class="text-lg font-black text-sky-800">${finalScore}</div></div>
                     <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl col-span-2 sm:col-span-1"><div class="text-xs text-slate-700">الدرجة الكلية</div><div class="text-lg font-black text-slate-900">${totalPossible}</div></div>
                 </div>
+                ${generalNoteHtml}
             `;
 
             if (!questions.length) {
@@ -1871,6 +1979,7 @@
                     const ok = hasKey && answered && studentIdx === correctIdx;
                     const qEarned = ok ? maxDeg : 0;
                     const explanation = keyObj ? keyObj.explanation : "";
+                    const qNote = sub.essayFeedbacks?.[idx] ?? sub.essayFeedbacks?.[String(idx)] ?? "";
 
                     badgeHtml = hasKey
                         ? `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${ok ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${ok ? "صحيح ✓" : (answered ? "خطأ ✗" : "لم يجب")}</span>
@@ -1905,6 +2014,7 @@
                             <div class="p-3 bg-indigo-50 rounded-xl border border-indigo-200 text-xs font-bold text-indigo-900">
                                 درجتك في هذا السؤال: <span class="text-indigo-700">${qEarned}</span> من ${maxDeg}
                             </div>
+                            ${qNote ? `<p class="text-xs text-amber-950 bg-amber-50 p-3 rounded-xl border border-amber-200"><b>ملاحظة الأدمن على السؤال:</b> ${escapeHtml(qNote)}</p>` : ""}
                             ${explanation ? `<p class="text-xs text-sky-950 bg-sky-50 p-3 rounded-xl border border-sky-200"><b>التفسير والشرح:</b> ${escapeHtml(explanation)}</p>` : ""}
                         </div>
                     `;
@@ -2073,22 +2183,57 @@
                 if (examSnap.exists()) exam = examSnap.val();
             } catch (_) {}
 
+            let keys = {};
+            try {
+                const keysSnap = await get(ref(db, `qm2AnswerKeys/${examId}`));
+                if (keysSnap.exists()) keys = keysSnap.val();
+            } catch (_) {}
+
             const questions = getSubmissionQuestions(sub, exam);
-            const overrides = {};
+            const effectiveKeys = getSubmissionKeys(sub, keys);
+            const answers = sub.studentAnswers || {};
+
+            const essayScores = {};
+            const essayFeedbacks = {};
+            let totalEssay = 0;
+            let autoMcq = 0;
+            let totalPossible = 0;
 
             questions.forEach((q, idx) => {
-                if (q.type === "mcq") return;
-                const scoreEl = document.getElementById(`grade_score_${subId}_${idx}`);
-                const fbEl = document.getElementById(`grade_feedback_${subId}_${idx}`);
-                if (scoreEl || fbEl) {
-                    overrides[idx] = {
-                        score: scoreEl ? scoreEl.value : (sub.essayScores?.[idx] ?? 0),
-                        feedback: fbEl ? fbEl.value : (sub.essayFeedbacks?.[idx] ?? "")
-                    };
+                const maxDeg = Math.max(0, toNum(q.degree));
+                totalPossible += maxDeg;
+
+                if (q.type === "mcq") {
+                    const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
+                    const keyObj = effectiveKeys?.[idx] ?? effectiveKeys?.[String(idx)];
+                    if (keyObj && ans !== null && ans !== undefined && toNum(ans, -2) === toNum(keyObj.correctIndex, -1)) {
+                        autoMcq += maxDeg;
+                    }
+                } else {
+                    const scoreEl = document.getElementById(`grade_score_${subId}_${idx}`);
+                    const fbEl = document.getElementById(`grade_feedback_${subId}_${idx}`);
+                    const clamped = scoreEl ? Math.min(maxDeg, Math.max(0, toNum(scoreEl.value))) : 0;
+                    const fb = fbEl ? fbEl.value.trim() : "";
+                    essayScores[idx] = clamped;
+                    essayFeedbacks[idx] = fb;
+                    totalEssay += clamped;
                 }
             });
 
-            await regradeSubmissionFull(subId, examId, overrides);
+            const payload = {
+                mcqScore: autoMcq,
+                answerKeysSnapshot: effectiveKeys,
+                essayScores,
+                essayFeedbacks,
+                essayScore: totalEssay,
+                essayGraded: true,
+                totalPossible: totalPossible || toNum(sub.totalPossible) || toNum(sub.totalMcqPossible),
+                status: "تم التصحيح"
+            };
+
+            await update(ref(db, `qm2Submissions/${subId}`), payload);
+            showToast("تم حفظ تصحيح المقالي واعتماد النتيجة للطالب بنجاح!");
+            await Promise.all([loadAdminSubmissions(), loadAdminStudentsAnalytics()]);
         };
     </script>
 </body>
