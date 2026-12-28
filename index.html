@@ -291,7 +291,10 @@
             <div class="glass-card p-5 rounded-[24px] sticky top-3 z-40">
                 <div class="flex justify-between items-start gap-3">
                     <div>
-                        <span class="text-[11px] font-black bg-sky-100 text-sky-800 px-2.5 py-1 rounded-full">جاري الحل الآن</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-black bg-sky-100 text-sky-800 px-2.5 py-1 rounded-full">جاري الحل الآن</span>
+                            <span id="autoSaveBadge" class="text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full">محفوظ تلقائياً في الجهاز</span>
+                        </div>
                         <h2 id="activeExamTitle" class="text-xl font-black text-slate-900 mt-2">عنوان الاختبار</h2>
                         <p id="activeExamDesc" class="text-xs text-slate-500 mt-1">وصف الاختبار</p>
                     </div>
@@ -314,7 +317,7 @@
             <form id="examForm" onsubmit="submitExamAnswers(event); return false;" class="space-y-5">
                 <div id="examQuestionsContainer" class="space-y-5"></div>
                 <div class="glass-card p-4 rounded-[24px] flex flex-col sm:flex-row gap-3 items-center justify-between">
-                    <p class="text-xs font-bold text-slate-600">راجع إجاباتك قبل الإرسال، مش هتعرف تعدل بعدها.</p>
+                    <p class="text-xs font-bold text-slate-600">إجاباتك محفوظة تلقائياً لو قطع النور أو النت. راجع قبل التسليم.</p>
                     <button type="submit" id="submitExamBtn" class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-l from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 font-black text-white rounded-2xl shadow-lg shadow-amber-600/25 transition">تسليم الإجابات</button>
                 </div>
             </form>
@@ -337,7 +340,7 @@
             <header class="flex justify-between items-center bg-slate-900 p-5 rounded-[24px] shadow-lg text-white">
                 <div>
                     <h2 class="text-lg font-black">لوحة تحكم الأدمن</h2>
-                    <p class="text-xs text-white/60 font-bold">إدارة النظام والاختبارات وتصحيح المقالي</p>
+                    <p class="text-xs text-white/60 font-bold">إدارة النظام والاختبارات وتصحيح المقالي وإعادة التصحيح</p>
                 </div>
                 <button type="button" onclick="logoutUser()" class="px-4 py-2 bg-white/10 hover:bg-rose-500 text-xs font-bold rounded-xl transition">خروج</button>
             </header>
@@ -411,7 +414,7 @@
                 </div>
                 <div id="adminArchivedExamsList" class="space-y-3"></div>
                 <div class="border-t pt-5 space-y-3">
-                    <h4 class="text-base font-black text-slate-900">تحليل درجات الطلاب في كل الامتحانات</h4>
+                    <h4 class="text-base font-black text-slate-900">تحليل وتعديل وإعادة تصحيح درجات الطلاب</h4>
                     <div id="adminStudentsAnalyticsList" class="space-y-3"></div>
                 </div>
             </div>
@@ -471,6 +474,7 @@
         const ADMIN_EMAIL = "abdelrhmanahmed12031@gmail.com";
         const LETTERS_AR = ["أ", "ب", "ج", "د"];
         const ADMIN_DRAFT_STORAGE_KEY = "qm2_admin_exam_draft_v1";
+        const STUDENT_EXAM_STORAGE_KEY = (uid, examId) => `qm2_student_exam_${uid}_${examId}`;
 
         const state = {
             currentUser: null,
@@ -479,6 +483,7 @@
             editingQuestions: [],
             activeExamId: null,
             activeExamTotalQuestions: 0,
+            activeExamEndTime: null,
             timerId: null,
             isSubmitting: false,
             studentSubsUnsub: null,
@@ -552,6 +557,46 @@
             }
         };
 
+        function saveStudentExamProgressToStorage() {
+            if (!state.currentUser || !state.activeExamId || state.isSubmitting) return;
+            const answers = {};
+            for (let i = 0; i < state.activeExamTotalQuestions; i++) {
+                const radio = document.querySelector(`input[name="q_${i}"]:checked`);
+                const area = document.querySelector(`textarea[name="q_${i}"]`);
+                if (radio) answers[i] = toNum(radio.value);
+                else if (area) answers[i] = area.value;
+            }
+            const payload = {
+                answers,
+                endTime: state.activeExamEndTime,
+                updatedAt: Date.now()
+            };
+            try {
+                localStorage.setItem(
+                    STUDENT_EXAM_STORAGE_KEY(state.currentUser.uid, state.activeExamId),
+                    JSON.stringify(payload)
+                );
+            } catch (_) {}
+        }
+
+        function getStudentSavedExamProgress(uid, examId) {
+            try {
+                const raw = localStorage.getItem(STUDENT_EXAM_STORAGE_KEY(uid, examId));
+                if (!raw) return null;
+                const data = JSON.parse(raw);
+                return data && typeof data === "object" ? data : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function clearStudentExamProgress(uid, examId) {
+            if (!uid || !examId) return;
+            try {
+                localStorage.removeItem(STUDENT_EXAM_STORAGE_KEY(uid, examId));
+            } catch (_) {}
+        }
+
         function getSubmissionQuestions(sub, exam) {
             const fromExam = toArray(exam?.questions);
             if (fromExam.length) return fromExam;
@@ -559,8 +604,11 @@
         }
 
         function getSubmissionKeys(sub, keys) {
-            if (keys && Object.keys(keys).length) return keys;
-            return sub?.answerKeysSnapshot || {};
+            const liveKeys = keys && Object.keys(keys).length ? keys : null;
+            const snapKeys = sub?.answerKeysSnapshot && Object.keys(sub.answerKeysSnapshot).length
+                ? sub.answerKeysSnapshot
+                : null;
+            return liveKeys || snapKeys || {};
         }
 
         function computeSubmissionStats(sub, exam, keys) {
@@ -581,7 +629,7 @@
                 const keyObj = effectiveKeys?.[idx] ?? effectiveKeys?.[String(idx)];
 
                 if (q.type === "mcq") {
-                    const hasKey = keyObj && keyObj.correctIndex !== undefined && keyObj.correctIndex !== null;
+                    const hasKey = keyObj && keyObj.correctIndex !== undefined && keyObj.correctIndex !== null && keyObj.correctIndex !== "";
                     const correctIdx = hasKey ? toNum(keyObj.correctIndex, -1) : -1;
                     const answeredMcq = ans !== null && ans !== undefined && ans !== "";
                     if (hasKey && answeredMcq && toNum(ans, -2) === correctIdx) correct++;
@@ -1211,6 +1259,120 @@
             loadAdminArchivedExams();
         };
 
+        window.overrideSubmissionScore = async function (subId) {
+            const mcqEl = document.getElementById(`override_mcq_${subId}`);
+            const essayEl = document.getElementById(`override_essay_${subId}`);
+            const noteEl = document.getElementById(`override_note_${subId}`);
+
+            const subSnap = await get(ref(db, `qm2Submissions/${subId}`));
+            if (!subSnap.exists()) return;
+            const sub = subSnap.val();
+
+            const newMcq = Math.max(0, toNum(mcqEl?.value, toNum(sub.mcqScore)));
+            const newEssay = Math.max(0, toNum(essayEl?.value, toNum(sub.essayScore)));
+
+            await update(ref(db, `qm2Submissions/${subId}`), {
+                mcqScore: newMcq,
+                essayScore: newEssay,
+                feedback: noteEl?.value.trim() ?? (sub.feedback || ""),
+                essayGraded: true,
+                status: "تم التصحيح"
+            });
+
+            showToast("تم تعديل درجة الطالب وحفظها بنجاح!");
+            await Promise.all([loadAdminStudentsAnalytics(), loadAdminSubmissions()]);
+        };
+
+        window.regradeSubmissionFull = async function (subId, examId, manualEssayOverrides = null) {
+            const subSnap = await get(ref(db, `qm2Submissions/${subId}`));
+            if (!subSnap.exists()) {
+                showToast("تعذر العثور على التسليم.", true);
+                return;
+            }
+            const sub = subSnap.val();
+            const targetExamId = examId || sub.examId;
+
+            let exam = {};
+            try {
+                const examSnap = await get(ref(db, `qm2Exams/${targetExamId}`));
+                if (examSnap.exists()) exam = examSnap.val();
+            } catch (_) {}
+
+            let keys = {};
+            try {
+                const keysSnap = await get(ref(db, `qm2AnswerKeys/${targetExamId}`));
+                if (keysSnap.exists()) keys = keysSnap.val();
+            } catch (_) {}
+
+            const questions = getSubmissionQuestions(sub, exam);
+            const effectiveKeys = getSubmissionKeys(sub, keys);
+            const answers = sub.studentAnswers || {};
+
+            const prevStats = computeSubmissionStats(sub, exam, effectiveKeys);
+            const essayScores = { ...(sub.essayScores || {}) };
+            const essayFeedbacks = { ...(sub.essayFeedbacks || {}) };
+
+            let mcqScore = 0;
+            let totalMcqPossible = 0;
+            let totalPossible = 0;
+            let essayScore = 0;
+
+            questions.forEach((q, idx) => {
+                const maxDeg = Math.max(0, toNum(q.degree));
+                totalPossible += maxDeg;
+
+                if (q.type === "mcq") {
+                    totalMcqPossible += maxDeg;
+                    const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
+                    const keyObj = effectiveKeys?.[idx] ?? effectiveKeys?.[String(idx)];
+                    const hasKey = keyObj && keyObj.correctIndex !== undefined && keyObj.correctIndex !== null && keyObj.correctIndex !== "";
+                    const answered = ans !== null && ans !== undefined && ans !== "";
+                    if (hasKey && answered && toNum(ans, -2) === toNum(keyObj.correctIndex, -1)) {
+                        mcqScore += maxDeg;
+                    }
+                } else {
+                    const override = manualEssayOverrides?.[idx];
+                    const rawScore = override && override.score !== undefined
+                        ? override.score
+                        : (essayScores[idx] ?? essayScores[String(idx)] ?? 0);
+                    const clamped = Math.min(maxDeg, Math.max(0, toNum(rawScore)));
+                    essayScores[idx] = clamped;
+                    essayScore += clamped;
+
+                    if (override && override.feedback !== undefined) {
+                        essayFeedbacks[idx] = String(override.feedback).trim();
+                    }
+                }
+            });
+
+            const finalTotalPossible = totalPossible || toNum(sub.totalPossible) || toNum(sub.totalMcqPossible);
+            const newScore = finalTotalPossible > 0
+                ? Math.min(finalTotalPossible, Math.max(0, mcqScore + essayScore))
+                : Math.max(0, mcqScore + essayScore);
+
+            await update(ref(db, `qm2Submissions/${subId}`), {
+                mcqScore,
+                essayScores,
+                essayFeedbacks,
+                essayScore,
+                answerKeysSnapshot: effectiveKeys,
+                totalMcqPossible,
+                totalPossible: finalTotalPossible,
+                essayGraded: true,
+                status: "تم التصحيح",
+                regradedAt: new Date().toISOString(),
+                regradeAudit: {
+                    previousScore: prevStats.finalScore,
+                    newScore,
+                    previousTotalPossible: prevStats.totalPossible,
+                    newTotalPossible: finalTotalPossible
+                }
+            });
+
+            showToast(`تمت إعادة التصحيح (${prevStats.finalScore} ← ${newScore}).`);
+            await Promise.all([loadAdminSubmissions(), loadAdminStudentsAnalytics()]);
+        };
+
         window.loadAdminStudentsAnalytics = async function () {
             const [subsSnap, examsSnap] = await Promise.all([
                 get(ref(db, "qm2Submissions")),
@@ -1228,6 +1390,7 @@
             const students = {};
 
             subsSnap.forEach((child) => {
+                const subId = child.key;
                 const sub = child.val();
                 const sid = sub.studentId || "unknown";
                 if (!students[sid]) {
@@ -1239,7 +1402,9 @@
                 if (!totalPossible) totalPossible = toNum(sub.totalPossible) || toNum(sub.totalMcqPossible);
 
                 const graded = isGraded(sub.status, sub.essayGraded);
-                const rawEarned = toNum(sub.mcqScore) + toNum(sub.essayScore);
+                const mcqScore = toNum(sub.mcqScore);
+                const essayScore = toNum(sub.essayScore);
+                const rawEarned = mcqScore + essayScore;
                 const earned = totalPossible > 0 ? Math.min(totalPossible, Math.max(0, rawEarned)) : Math.max(0, rawEarned);
                 const pct = totalPossible > 0 ? Math.min(100, Math.round((earned / totalPossible) * 100)) : 0;
 
@@ -1248,22 +1413,46 @@
                     students[sid].possible += totalPossible;
                 }
                 students[sid].items.push({
+                    subId,
+                    examId: sub.examId || "",
                     title: sub.examTitle || "اختبار",
+                    mcqScore,
+                    essayScore,
                     earned,
                     totalPossible,
                     pct,
                     graded,
-                    status: sub.status || ""
+                    feedback: sub.feedback || "",
+                    status: sub.status || "",
+                    regradeAudit: sub.regradeAudit || null
                 });
             });
 
             Object.values(students).forEach((st) => {
                 const overallPct = st.possible > 0 ? Math.min(100, Math.round((st.earned / st.possible) * 100)) : 0;
                 const rows = st.items.map((it) => `
-                    <div class="flex flex-wrap justify-between items-center gap-2 p-2.5 bg-white rounded-xl border border-slate-200 text-xs">
-                        <span class="font-bold text-slate-900">${escapeHtml(it.title)}</span>
-                        <span class="text-sky-800 font-bold">${it.graded ? `الدرجة: ${it.earned} / ${it.totalPossible} (${it.pct}%)` : "النتيجة هتظهر بعد تصحيح المقالي"}</span>
-                        <span class="text-slate-600">${escapeHtml(it.status)}</span>
+                    <div class="p-3 bg-white rounded-xl border border-slate-200 text-xs space-y-2">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <span class="font-bold text-slate-900">${escapeHtml(it.title)}</span>
+                            <span class="text-sky-800 font-bold">${it.graded ? `الدرجة: ${it.earned} / ${it.totalPossible} (${it.pct}%)` : "في انتظار التصحيح"}</span>
+                        </div>
+                        ${it.regradeAudit ? `<p class="text-[11px] text-emerald-700 font-bold">آخر إعادة تصحيح: ${it.regradeAudit.previousScore} ← ${it.regradeAudit.newScore}</p>` : ""}
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 items-center pt-1 border-t border-slate-100">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500">درجة MCQ</label>
+                                <input type="number" step="0.5" min="0" id="override_mcq_${it.subId}" value="${it.mcqScore}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500">درجة المقالي / الإضافي</label>
+                                <input type="number" step="0.5" min="0" id="override_essay_${it.subId}" value="${it.essayScore}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold">
+                            </div>
+                            <div class="col-span-2 sm:col-span-1">
+                                <label class="block text-[10px] font-bold text-slate-500">ملاحظة</label>
+                                <input type="text" id="override_note_${it.subId}" value="${escapeHtml(it.feedback)}" placeholder="ملاحظة للطالب" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                            </div>
+                            <button type="button" onclick="overrideSubmissionScore('${it.subId}')" class="col-span-2 sm:col-span-1 py-2 px-3 bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-lg text-xs transition mt-3 sm:mt-4">حفظ التعديل</button>
+                            <button type="button" onclick="regradeSubmissionFull('${it.subId}','${it.examId}')" class="col-span-2 sm:col-span-1 py-2 px-3 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-lg text-xs transition mt-3 sm:mt-4">إعادة تصحيح كاملة</button>
+                        </div>
                     </div>
                 `).join("");
 
@@ -1304,16 +1493,20 @@
 
             el.innerHTML = entries.map(([examId, exam]) => {
                 const done = submittedIds.has(examId);
+                const saved = !done ? getStudentSavedExamProgress(state.currentUser.uid, examId) : null;
                 return `
                     <div class="p-5 glass-card rounded-[24px] flex flex-col justify-between space-y-4">
                         <div>
                             <h4 class="font-bold text-base text-slate-900">${escapeHtml(exam.title)}</h4>
                             <p class="text-xs text-slate-500 mt-1">${escapeHtml(exam.description || "لا يوجد وصف")}</p>
-                            <span class="inline-block mt-3 px-3 py-1 bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold rounded-xl">المدة: ${exam.duration} دقيقة</span>
+                            <div class="flex flex-wrap gap-2 mt-3">
+                                <span class="px-3 py-1 bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold rounded-xl">المدة: ${exam.duration} دقيقة</span>
+                                ${saved ? '<span class="px-3 py-1 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl">يوجد حل محفوظ غير مكتمل</span>' : ""}
+                            </div>
                         </div>
                         ${done
                             ? '<span class="text-xs text-emerald-700 font-bold">تم تسليم الاختبار مسبقاً</span>'
-                            : `<button type="button" onclick="startTakingExam('${examId}')" class="w-full py-3 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs rounded-xl shadow-md transition">بدء الاختبار</button>`
+                            : `<button type="button" onclick="startTakingExam('${examId}')" class="w-full py-3 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs rounded-xl shadow-md transition">${saved ? "استكمال الاختبار من حيث توقفت" : "بدء الاختبار"}</button>`
                         }
                     </div>
                 `;
@@ -1414,9 +1607,11 @@
             }
             document.getElementById("examProgressText").textContent = `${answered} / ${total} سؤال`;
             document.getElementById("examProgressFill").style.width = `${Math.round((answered / total) * 100)}%`;
+            saveStudentExamProgressToStorage();
         };
 
         window.startTakingExam = async function (examId) {
+            if (!state.currentUser) return;
             const snap = await get(ref(db, `qm2Exams/${examId}`));
             if (!snap.exists()) return;
             const exam = snap.val();
@@ -1432,17 +1627,22 @@
             const questions = toArray(exam.questions);
             state.activeExamTotalQuestions = questions.length;
 
+            const savedProgress = getStudentSavedExamProgress(state.currentUser.uid, examId);
+            const savedAnswers = savedProgress?.answers || {};
+
             const container = document.getElementById("examQuestionsContainer");
             container.innerHTML = questions.map((q, idx) => {
+                const prevAns = savedAnswers[idx] !== undefined ? savedAnswers[idx] : savedAnswers[String(idx)];
+
                 const optionsHtml = q.type === "mcq"
                     ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">` + toArray(q.options).map((opt, oIdx) => `
                         <label class="q-option-card flex items-center gap-3 p-4 bg-white border-2 border-slate-200 rounded-2xl">
-                            <input type="radio" name="q_${idx}" value="${oIdx}" onchange="updateExamProgress()" class="sr-only">
+                            <input type="radio" name="q_${idx}" value="${oIdx}" ${prevAns !== undefined && prevAns !== null && toNum(prevAns) === oIdx ? "checked" : ""} onchange="updateExamProgress()" class="sr-only">
                             <span class="opt-letter w-8 h-8 rounded-xl bg-sky-50 text-sky-900 border border-sky-200 flex items-center justify-center font-black text-xs shrink-0">${LETTERS_AR[oIdx] || (oIdx + 1)}</span>
                             <span class="text-sm font-semibold text-slate-900 leading-relaxed">${escapeHtml(opt)}</span>
                         </label>
                     `).join("") + `</div>`
-                    : `<textarea name="q_${idx}" oninput="updateExamProgress()" placeholder="اكتب إجابتك المقالية بوضوح..." class="w-full px-4 py-3.5 bg-slate-50 border-2 border-slate-200 rounded-2xl text-slate-900 text-sm focus:outline-none focus:border-sky-600 focus:bg-white h-36 transition"></textarea>`;
+                    : `<textarea name="q_${idx}" oninput="updateExamProgress()" placeholder="اكتب إجابتك المقالية بوضوح..." class="w-full px-4 py-3.5 bg-slate-50 border-2 border-slate-200 rounded-2xl text-slate-900 text-sm focus:outline-none focus:border-sky-600 focus:bg-white h-36 transition">${escapeHtml(typeof prevAns === "string" ? prevAns : "")}</textarea>`;
 
                 const imgHtml = q.imageUrl
                     ? `<div class="my-3 p-2 bg-slate-50 rounded-2xl border border-slate-200"><img src="${escapeHtml(q.imageUrl)}" alt="صورة السؤال" class="max-h-56 rounded-xl object-contain mx-auto"></div>`
@@ -1466,22 +1666,32 @@
                 `;
             }).join("");
 
+            const durationMs = Math.max(1, toNum(exam.duration, 10)) * 60 * 1000;
+            if (savedProgress && Number.isFinite(Number(savedProgress.endTime)) && Number(savedProgress.endTime) > 0) {
+                state.activeExamEndTime = Number(savedProgress.endTime);
+                showToast("تم استرجاع إجاباتك المحفوظة تلقائياً!");
+            } else {
+                state.activeExamEndTime = Date.now() + durationMs;
+            }
+
             updateExamProgress();
             showSection("examTakingScreen");
 
-            let timeLeft = Math.max(1, toNum(exam.duration, 10)) * 60;
             if (state.timerId) clearInterval(state.timerId);
 
             const tick = () => {
+                const remainingMs = state.activeExamEndTime - Date.now();
+                const timeLeft = Math.max(0, Math.ceil(remainingMs / 1000));
                 const m = Math.floor(timeLeft / 60).toString().padStart(2, "0");
                 const s = (timeLeft % 60).toString().padStart(2, "0");
                 document.getElementById("examTimer").textContent = `${m}:${s}`;
+
                 if (timeLeft <= 0) {
                     clearInterval(state.timerId);
+                    state.timerId = null;
                     showToast("انتهى وقت الاختبار! جاري إرسال الإجابات تلقائياً...", true);
                     submitExamAnswers(null);
                 }
-                timeLeft--;
             };
             tick();
             state.timerId = setInterval(tick, 1000);
@@ -1506,9 +1716,12 @@
                 return;
             }
 
+            const submittedExamId = state.activeExamId;
+            const submittedUid = state.currentUser.uid;
+
             try {
                 showToast("جاري إرسال إجاباتك...");
-                const examSnap = await get(ref(db, `qm2Exams/${state.activeExamId}`));
+                const examSnap = await get(ref(db, `qm2Exams/${submittedExamId}`));
                 if (!examSnap.exists()) {
                     showToast("خطأ: لم يتم العثور على بيانات الاختبار!", true);
                     state.isSubmitting = false;
@@ -1518,13 +1731,13 @@
 
                 let keys = {};
                 try {
-                    const keysSnap = await get(ref(db, `qm2AnswerKeys/${state.activeExamId}`));
+                    const keysSnap = await get(ref(db, `qm2AnswerKeys/${submittedExamId}`));
                     if (keysSnap.exists()) keys = keysSnap.val();
                 } catch (_) {}
 
                 let studentName = state.currentUser.email;
                 try {
-                    const userSnap = await get(ref(db, `qm2Users/${state.currentUser.uid}`));
+                    const userSnap = await get(ref(db, `qm2Users/${submittedUid}`));
                     if (userSnap.exists() && userSnap.val().name) studentName = userSnap.val().name;
                 } catch (_) {}
 
@@ -1555,9 +1768,9 @@
 
                 const subId = push(ref(db, "qm2Submissions")).key;
                 await set(ref(db, `qm2Submissions/${subId}`), {
-                    examId: state.activeExamId,
+                    examId: submittedExamId,
                     examTitle: exam.title || "اختبار",
-                    studentId: state.currentUser.uid,
+                    studentId: submittedUid,
                     studentName,
                     studentAnswers,
                     questionsSnapshot: questions,
@@ -1574,12 +1787,16 @@
                     submittedAt: new Date().toISOString()
                 });
 
+                clearStudentExamProgress(submittedUid, submittedExamId);
+                state.activeExamId = null;
+                state.activeExamEndTime = null;
+
                 showToast("النتيجة هتظهر بعد تصحيح المقالي");
                 showSection("studentDashboard");
                 await switchStudentPanel("studentResults");
             } catch (err) {
                 console.error(err);
-                showToast("خطأ أثناء الإرسال: " + err.message, true);
+                showToast("خطأ أثناء الإرسال (إجاباتك ما زالت محفوظة في جهازك): " + err.message, true);
                 state.isSubmitting = false;
                 if (submitBtn) submitBtn.disabled = false;
             }
@@ -1642,26 +1859,42 @@
             const cardsHtml = questions.map((q, idx) => {
                 const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
                 const keyObj = effectiveKeys?.[idx] ?? effectiveKeys?.[String(idx)];
+                const maxDeg = Math.max(0, toNum(q.degree));
                 let badgeHtml = "";
                 let bodyHtml = "";
 
                 if (q.type === "mcq") {
-                    const hasKey = keyObj && keyObj.correctIndex !== undefined && keyObj.correctIndex !== null;
+                    const hasKey = keyObj && keyObj.correctIndex !== undefined && keyObj.correctIndex !== null && keyObj.correctIndex !== "";
                     const correctIdx = hasKey ? toNum(keyObj.correctIndex, -1) : -1;
-                    const ok = hasKey && ans !== null && ans !== undefined && toNum(ans, -2) === correctIdx;
+                    const answered = ans !== null && ans !== undefined && ans !== "";
+                    const studentIdx = answered ? toNum(ans, -2) : -2;
+                    const ok = hasKey && answered && studentIdx === correctIdx;
+                    const qEarned = ok ? maxDeg : 0;
                     const explanation = keyObj ? keyObj.explanation : "";
+
                     badgeHtml = hasKey
-                        ? `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${ok ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${ok ? "صحيح" : "خطأ"}</span>`
-                        : `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-700">بدون مفتاح</span>`;
+                        ? `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${ok ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${ok ? "صحيح ✓" : (answered ? "خطأ ✗" : "لم يجب")}</span>
+                           <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-900">${qEarned} / ${maxDeg}</span>`
+                        : `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-amber-100 text-amber-900">مفتاح الإجابة غير متاح</span>`;
 
                     const opts = toArray(q.options).map((opt, oIdx) => {
                         let cls = "bg-slate-50/70 border-slate-200 text-slate-900";
-                        if (hasKey && oIdx === correctIdx) cls = "bg-emerald-50 border-emerald-300 text-emerald-950 font-bold";
-                        else if (oIdx === toNum(ans, -2) && !ok) cls = "bg-rose-50 border-rose-300 text-rose-950 font-bold";
+                        let tag = "";
+                        if (hasKey && oIdx === correctIdx) {
+                            cls = "bg-emerald-50 border-emerald-400 text-emerald-950 font-bold";
+                            tag = oIdx === studentIdx ? " (إجابتك الصحيحة ✓)" : " (الإجابة الصحيحة ✓)";
+                        } else if (hasKey && oIdx === studentIdx && !ok) {
+                            cls = "bg-rose-50 border-rose-400 text-rose-950 font-bold";
+                            tag = " (إجابتك ✗)";
+                        } else if (!hasKey && oIdx === studentIdx) {
+                            cls = "bg-sky-50 border-sky-300 text-sky-950 font-bold";
+                            tag = " (إجابتك)";
+                        }
+
                         return `
                             <div class="p-3.5 border-2 rounded-2xl text-xs flex items-center gap-2.5 ${cls}">
                                 <span class="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center font-black shrink-0">${LETTERS_AR[oIdx] || (oIdx + 1)}</span>
-                                <span>${escapeHtml(opt)} ${hasKey && oIdx === correctIdx ? " (الإجابة الصحيحة)" : ""} ${oIdx === toNum(ans, -2) && !ok ? " (إجابتك)" : ""}</span>
+                                <span>${escapeHtml(opt)}${tag}</span>
                             </div>
                         `;
                     }).join("");
@@ -1669,18 +1902,21 @@
                     bodyHtml = `
                         <div class="space-y-2.5">
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${opts}</div>
+                            <div class="p-3 bg-indigo-50 rounded-xl border border-indigo-200 text-xs font-bold text-indigo-900">
+                                درجتك في هذا السؤال: <span class="text-indigo-700">${qEarned}</span> من ${maxDeg}
+                            </div>
                             ${explanation ? `<p class="text-xs text-sky-950 bg-sky-50 p-3 rounded-xl border border-sky-200"><b>التفسير والشرح:</b> ${escapeHtml(explanation)}</p>` : ""}
                         </div>
                     `;
                 } else {
                     const eScore = sub.essayScores?.[idx] ?? sub.essayScores?.[String(idx)] ?? 0;
                     const eFeedback = (sub.essayFeedbacks?.[idx] ?? sub.essayFeedbacks?.[String(idx)]) || sub.feedback || "لا توجد ملاحظات";
-                    badgeHtml = `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-900">${eScore} / ${q.degree}</span>`;
+                    badgeHtml = `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-900">${eScore} / ${maxDeg}</span>`;
                     bodyHtml = `
                         <div class="space-y-2.5">
                             <p class="text-xs text-slate-900 bg-slate-50 p-3.5 rounded-xl border border-slate-200"><b>إجابتك المقالية:</b> ${escapeHtml(ans || "لم يجب")}</p>
                             <div class="p-3.5 bg-indigo-50 rounded-xl border border-indigo-200 space-y-1">
-                                <p class="text-xs font-bold text-indigo-900">درجة هذا السؤال: <span class="text-indigo-700">${eScore}</span> من ${q.degree}</p>
+                                <p class="text-xs font-bold text-indigo-900">درجة هذا السؤال: <span class="text-indigo-700">${eScore}</span> من ${maxDeg}</p>
                                 <p class="text-xs text-indigo-800"><b>ملاحظة الأدمن على السؤال:</b> ${escapeHtml(eFeedback)}</p>
                             </div>
                         </div>
@@ -1699,7 +1935,7 @@
                                 <span class="px-3 py-1 rounded-xl bg-white text-sky-900 border border-sky-200 text-xs font-bold">${q.type === "mcq" ? "اختيار من متعدد" : "مقالي"}</span>
                                 ${badgeHtml}
                             </div>
-                            <span class="px-3 py-1 rounded-xl bg-amber-100 text-amber-950 text-xs font-extrabold">${q.degree} درجات</span>
+                            <span class="px-3 py-1 rounded-xl bg-amber-100 text-amber-950 text-xs font-extrabold">${maxDeg} درجات</span>
                         </div>
                         <div class="p-6 space-y-4">
                             <p class="text-base font-extrabold text-slate-900 leading-relaxed">${escapeHtml(q.text)}</p>
@@ -1837,56 +2073,22 @@
                 if (examSnap.exists()) exam = examSnap.val();
             } catch (_) {}
 
-            let keys = {};
-            try {
-                const keysSnap = await get(ref(db, `qm2AnswerKeys/${examId}`));
-                if (keysSnap.exists()) keys = keysSnap.val();
-            } catch (_) {}
-
             const questions = getSubmissionQuestions(sub, exam);
-            const effectiveKeys = getSubmissionKeys(sub, keys);
-            const answers = sub.studentAnswers || {};
-
-            const essayScores = {};
-            const essayFeedbacks = {};
-            let totalEssay = 0;
-            let autoMcq = 0;
-            let totalPossible = 0;
+            const overrides = {};
 
             questions.forEach((q, idx) => {
-                const maxDeg = Math.max(0, toNum(q.degree));
-                totalPossible += maxDeg;
-
-                if (q.type === "mcq") {
-                    const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
-                    const keyObj = effectiveKeys?.[idx] ?? effectiveKeys?.[String(idx)];
-                    if (keyObj && ans !== null && ans !== undefined && toNum(ans, -2) === toNum(keyObj.correctIndex, -1)) {
-                        autoMcq += maxDeg;
-                    }
-                } else {
-                    const scoreEl = document.getElementById(`grade_score_${subId}_${idx}`);
-                    const fbEl = document.getElementById(`grade_feedback_${subId}_${idx}`);
-                    const clamped = scoreEl ? Math.min(maxDeg, Math.max(0, toNum(scoreEl.value))) : 0;
-                    const fb = fbEl ? fbEl.value.trim() : "";
-                    essayScores[idx] = clamped;
-                    essayFeedbacks[idx] = fb;
-                    totalEssay += clamped;
+                if (q.type === "mcq") return;
+                const scoreEl = document.getElementById(`grade_score_${subId}_${idx}`);
+                const fbEl = document.getElementById(`grade_feedback_${subId}_${idx}`);
+                if (scoreEl || fbEl) {
+                    overrides[idx] = {
+                        score: scoreEl ? scoreEl.value : (sub.essayScores?.[idx] ?? 0),
+                        feedback: fbEl ? fbEl.value : (sub.essayFeedbacks?.[idx] ?? "")
+                    };
                 }
             });
 
-            const payload = {
-                mcqScore: autoMcq,
-                essayScores,
-                essayFeedbacks,
-                essayScore: totalEssay,
-                essayGraded: true,
-                totalPossible: totalPossible || toNum(sub.totalPossible) || toNum(sub.totalMcqPossible),
-                status: "تم التصحيح"
-            };
-
-            await update(ref(db, `qm2Submissions/${subId}`), payload);
-            showToast("تم حفظ تصحيح المقالي واعتماد النتيجة للطالب بنجاح!");
-            await Promise.all([loadAdminSubmissions(), loadAdminStudentsAnalytics()]);
+            await regradeSubmissionFull(subId, examId, overrides);
         };
     </script>
 </body>
