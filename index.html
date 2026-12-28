@@ -183,17 +183,13 @@
             <div class="px-6 py-4 bg-slate-900 text-white flex justify-between items-center">
                 <div>
                     <h3 class="text-base font-black">إعادة تصحيح سؤال بسؤال</h3>
-                    <p id="regradeModalSubtitle" class="text-[11px] text-white/60">تعديل درجات وملاحظات كل سؤال على حدة</p>
+                    <p id="regradeModalSubtitle" class="text-[11px] text-white/60">تحديد حالة كل سؤال (صحيح / خطأ) وتعديل الدرجات والملاحظات</p>
                 </div>
                 <button type="button" onclick="closeRegradeModal()" class="px-3 py-1.5 bg-white/10 hover:bg-rose-500 rounded-xl text-xs font-bold transition">إغلاق ✕</button>
             </div>
 
             <div class="p-6 space-y-4 overflow-y-auto flex-grow">
                 <div id="regradeQuestionsContainer" class="space-y-4"></div>
-                <div class="pt-3 border-t">
-                    <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظة عامة على الامتحان (تظهر للطالب)</label>
-                    <input type="text" id="regradeGeneralFeedback" placeholder="مثال: تمت مراجعة السؤال الثالث وإضافة درجته..." class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-sky-600">
-                </div>
             </div>
 
             <div class="px-6 py-4 bg-slate-50 border-t flex flex-wrap justify-between items-center gap-2">
@@ -443,7 +439,7 @@
                 </div>
                 <div id="adminArchivedExamsList" class="space-y-3"></div>
                 <div class="border-t pt-5 space-y-3">
-                    <h4 class="text-base font-black text-slate-900">تحليل وتعديل وإعادة تصحيح درجات الطلاب</h4>
+                    <h4 class="text-base font-black text-slate-900">تحليل درجات الطلاب وإعادة التصحيح</h4>
                     <div id="adminStudentsAnalyticsList" class="space-y-3"></div>
                 </div>
             </div>
@@ -657,8 +653,13 @@
 
                 const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
                 const keyObj = effectiveKeys?.[idx] ?? effectiveKeys?.[String(idx)];
+                const manualStatus = sub.questionGrades?.[idx] ?? sub.questionGrades?.[String(idx)];
 
-                if (q.type === "mcq") {
+                if (manualStatus === "correct") {
+                    correct++;
+                } else if (manualStatus === "wrong") {
+                    wrong++;
+                } else if (q.type === "mcq") {
                     const hasKey = keyObj && keyObj.correctIndex !== undefined && keyObj.correctIndex !== null && keyObj.correctIndex !== "";
                     const correctIdx = hasKey ? toNum(keyObj.correctIndex, -1) : -1;
                     const answeredMcq = ans !== null && ans !== undefined && ans !== "";
@@ -1231,7 +1232,20 @@
             }
         };
 
-        // --- إعادة تصحيح سؤال بسؤال ---
+        // --- إعادة تصحيح سؤال بسؤال مع أزرار صحيح/خطأ ---
+        window.setRegradeQuickStatus = function (idx, maxDeg, mode) {
+            const inp = document.getElementById(`regrade_q_score_${idx}`);
+            const statusEl = document.getElementById(`regrade_q_status_${idx}`);
+            if (!inp) return;
+
+            if (mode === "correct") inp.value = maxDeg;
+            else if (mode === "wrong") inp.value = 0;
+            else if (mode === "half") inp.value = maxDeg / 2;
+
+            if (statusEl) statusEl.value = mode;
+            inp.dispatchEvent(new Event("input"));
+        };
+
         window.recalcRegradeModalTotal = function () {
             if (!state.regradeContext) return;
             let total = 0;
@@ -1269,8 +1283,10 @@
             const questions = getSubmissionQuestions(sub, exam);
             const effectiveKeys = getSubmissionKeys(sub, keys);
             const answers = sub.studentAnswers || {};
+            const mcqScores = sub.mcqScores || {};
             const essayScores = sub.essayScores || {};
             const essayFeedbacks = sub.essayFeedbacks || {};
+            const questionGrades = sub.questionGrades || {};
 
             let totalPossible = 0;
             const container = document.getElementById("regradeQuestionsContainer");
@@ -1292,7 +1308,10 @@
                     const answered = ans !== null && ans !== undefined && ans !== "";
                     const studentIdx = answered ? toNum(ans, -2) : -2;
                     const isRight = hasKey && answered && studentIdx === correctIdx;
-                    defaultScore = isRight ? maxDeg : 0;
+                    const savedMcq = mcqScores[idx] ?? mcqScores[String(idx)];
+                    defaultScore = savedMcq !== undefined
+                        ? Math.min(maxDeg, Math.max(0, toNum(savedMcq)))
+                        : (isRight ? maxDeg : 0);
 
                     answerPreview = `
                         <p class="text-xs text-slate-700"><b>إجابة الطالب:</b> ${answered ? `${LETTERS_AR[studentIdx] || studentIdx} - ${escapeHtml(opts[studentIdx] || "")}` : "لم يجب"}</p>
@@ -1303,6 +1322,8 @@
                     answerPreview = `<p class="text-xs text-slate-700"><b>إجابة الطالب:</b> ${escapeHtml(ans || "لم يكتب إجابة")}</p>`;
                 }
 
+                const savedMode = questionGrades[idx] ?? questionGrades[String(idx)] ?? (defaultScore >= maxDeg && maxDeg > 0 ? "correct" : "wrong");
+
                 return `
                     <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
                         <div class="flex flex-wrap justify-between items-center gap-2">
@@ -1310,6 +1331,17 @@
                             <span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-950 text-xs font-extrabold">من ${maxDeg}</span>
                         </div>
                         ${answerPreview}
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-bold text-slate-600">حالة السؤال:</span>
+                            <button type="button" onclick="setRegradeQuickStatus(${idx},${maxDeg},'correct')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold hover:bg-emerald-100">صحيح ✓</button>
+                            <button type="button" onclick="setRegradeQuickStatus(${idx},${maxDeg},'wrong')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100">خطأ ✗</button>
+                            <button type="button" onclick="setRegradeQuickStatus(${idx},${maxDeg},'half')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold hover:bg-amber-100">نصف (${maxDeg / 2})</button>
+                            <select id="regrade_q_status_${idx}" class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold">
+                                <option value="correct" ${savedMode === "correct" ? "selected" : ""}>صحيح</option>
+                                <option value="half" ${savedMode === "half" ? "selected" : ""}>جزئي</option>
+                                <option value="wrong" ${savedMode === "wrong" ? "selected" : ""}>خطأ</option>
+                            </select>
+                        </div>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
                             <input type="number" step="0.5" min="0" max="${maxDeg}" id="regrade_q_score_${idx}" value="${defaultScore}" oninput="recalcRegradeModalTotal()" class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold">
                             <input type="text" id="regrade_q_fb_${idx}" value="${escapeHtml(fbVal)}" placeholder="ملاحظة على هذا السؤال..." class="md:col-span-2 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
@@ -1320,7 +1352,6 @@
 
             state.regradeContext = { subId, examId: targetExamId, sub, questions, effectiveKeys, totalPossible };
             document.getElementById("regradeModalSubtitle").textContent = `الطالب: ${sub.studentName || "طالب"} • الاختبار: ${sub.examTitle || ""}`;
-            document.getElementById("regradeGeneralFeedback").value = sub.feedback || "";
             window.recalcRegradeModalTotal();
             document.getElementById("regradeModal").classList.remove("hidden");
         };
@@ -1335,8 +1366,10 @@
             const { subId, sub, questions, effectiveKeys, totalPossible } = state.regradeContext;
 
             const prevStats = computeSubmissionStats(sub, {}, effectiveKeys);
+            const mcqScores = { ...(sub.mcqScores || {}) };
             const essayScores = { ...(sub.essayScores || {}) };
             const essayFeedbacks = { ...(sub.essayFeedbacks || {}) };
+            const questionGrades = { ...(sub.questionGrades || {}) };
 
             let mcqScore = 0;
             let essayScore = 0;
@@ -1345,21 +1378,25 @@
                 const maxDeg = Math.max(0, toNum(q.degree));
                 const scoreEl = document.getElementById(`regrade_q_score_${idx}`);
                 const fbEl = document.getElementById(`regrade_q_fb_${idx}`);
+                const statusEl = document.getElementById(`regrade_q_status_${idx}`);
                 const clamped = scoreEl ? Math.min(maxDeg, Math.max(0, toNum(scoreEl.value))) : 0;
                 const fb = fbEl ? fbEl.value.trim() : "";
 
                 if (q.type === "mcq") {
+                    mcqScores[idx] = clamped;
                     mcqScore += clamped;
                 } else {
                     essayScores[idx] = clamped;
                     essayScore += clamped;
                 }
                 essayFeedbacks[idx] = fb;
+                questionGrades[idx] = statusEl
+                    ? statusEl.value
+                    : (clamped >= maxDeg && maxDeg > 0 ? "correct" : (clamped > 0 ? "half" : "wrong"));
             });
 
             const finalTotal = totalPossible || toNum(sub.totalPossible) || toNum(sub.totalMcqPossible);
             const newScore = finalTotal > 0 ? Math.min(finalTotal, Math.max(0, mcqScore + essayScore)) : mcqScore + essayScore;
-            const generalFeedback = document.getElementById("regradeGeneralFeedback")?.value.trim() || "";
 
             const btn = document.getElementById("saveRegradeModalBtn");
             if (btn) btn.disabled = true;
@@ -1367,10 +1404,11 @@
             try {
                 await update(ref(db, `qm2Submissions/${subId}`), {
                     mcqScore,
+                    mcqScores,
                     essayScore,
                     essayScores,
                     essayFeedbacks,
-                    feedback: generalFeedback,
+                    questionGrades,
                     answerKeysSnapshot: effectiveKeys,
                     totalPossible: finalTotal,
                     essayGraded: true,
@@ -1452,30 +1490,6 @@
             loadAdminArchivedExams();
         };
 
-        window.overrideSubmissionScore = async function (subId) {
-            const mcqEl = document.getElementById(`override_mcq_${subId}`);
-            const essayEl = document.getElementById(`override_essay_${subId}`);
-            const noteEl = document.getElementById(`override_note_${subId}`);
-
-            const subSnap = await get(ref(db, `qm2Submissions/${subId}`));
-            if (!subSnap.exists()) return;
-            const sub = subSnap.val();
-
-            const newMcq = Math.max(0, toNum(mcqEl?.value, toNum(sub.mcqScore)));
-            const newEssay = Math.max(0, toNum(essayEl?.value, toNum(sub.essayScore)));
-
-            await update(ref(db, `qm2Submissions/${subId}`), {
-                mcqScore: newMcq,
-                essayScore: newEssay,
-                feedback: noteEl?.value.trim() ?? (sub.feedback || ""),
-                essayGraded: true,
-                status: "تم التصحيح"
-            });
-
-            showToast("تم تعديل درجة الطالب وحفظها بنجاح!");
-            await Promise.all([loadAdminStudentsAnalytics(), loadAdminSubmissions()]);
-        };
-
         window.loadAdminStudentsAnalytics = async function () {
             const [subsSnap, examsSnap] = await Promise.all([
                 get(ref(db, "qm2Submissions")),
@@ -1505,9 +1519,7 @@
                 if (!totalPossible) totalPossible = toNum(sub.totalPossible) || toNum(sub.totalMcqPossible);
 
                 const graded = isGraded(sub.status, sub.essayGraded);
-                const mcqScore = toNum(sub.mcqScore);
-                const essayScore = toNum(sub.essayScore);
-                const rawEarned = mcqScore + essayScore;
+                const rawEarned = toNum(sub.mcqScore) + toNum(sub.essayScore);
                 const earned = totalPossible > 0 ? Math.min(totalPossible, Math.max(0, rawEarned)) : Math.max(0, rawEarned);
                 const pct = totalPossible > 0 ? Math.min(100, Math.round((earned / totalPossible) * 100)) : 0;
 
@@ -1519,14 +1531,10 @@
                     subId,
                     examId: sub.examId || "",
                     title: sub.examTitle || "اختبار",
-                    mcqScore,
-                    essayScore,
                     earned,
                     totalPossible,
                     pct,
                     graded,
-                    feedback: sub.feedback || "",
-                    status: sub.status || "",
                     regradeAudit: sub.regradeAudit || null
                 });
             });
@@ -1534,28 +1542,13 @@
             Object.values(students).forEach((st) => {
                 const overallPct = st.possible > 0 ? Math.min(100, Math.round((st.earned / st.possible) * 100)) : 0;
                 const rows = st.items.map((it) => `
-                    <div class="p-3 bg-white rounded-xl border border-slate-200 text-xs space-y-2">
-                        <div class="flex flex-wrap justify-between items-center gap-2">
-                            <span class="font-bold text-slate-900">${escapeHtml(it.title)}</span>
-                            <span class="text-sky-800 font-bold">${it.graded ? `الدرجة: ${it.earned} / ${it.totalPossible} (${it.pct}%)` : "في انتظار التصحيح"}</span>
+                    <div class="p-3 bg-white rounded-xl border border-slate-200 text-xs flex flex-wrap justify-between items-center gap-3">
+                        <div class="space-y-1">
+                            <div class="font-bold text-slate-900">${escapeHtml(it.title)}</div>
+                            <div class="text-sky-800 font-bold">${it.graded ? `الدرجة: ${it.earned} / ${it.totalPossible} (${it.pct}%)` : "في انتظار التصحيح"}</div>
+                            ${it.regradeAudit ? `<div class="text-[11px] text-emerald-700 font-bold">آخر إعادة تصحيح: ${it.regradeAudit.previousScore} ← ${it.regradeAudit.newScore}</div>` : ""}
                         </div>
-                        ${it.regradeAudit ? `<p class="text-[11px] text-emerald-700 font-bold">آخر إعادة تصحيح: ${it.regradeAudit.previousScore} ← ${it.regradeAudit.newScore}</p>` : ""}
-                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 items-center pt-1 border-t border-slate-100">
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500">درجة MCQ</label>
-                                <input type="number" step="0.5" min="0" id="override_mcq_${it.subId}" value="${it.mcqScore}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500">درجة المقالي / الإضافي</label>
-                                <input type="number" step="0.5" min="0" id="override_essay_${it.subId}" value="${it.essayScore}" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold">
-                            </div>
-                            <div class="col-span-2 sm:col-span-1">
-                                <label class="block text-[10px] font-bold text-slate-500">ملاحظة عامة</label>
-                                <input type="text" id="override_note_${it.subId}" value="${escapeHtml(it.feedback)}" placeholder="ملاحظة للطالب" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
-                            </div>
-                            <button type="button" onclick="overrideSubmissionScore('${it.subId}')" class="col-span-2 sm:col-span-1 py-2 px-3 bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-lg text-xs transition mt-3 sm:mt-4">حفظ التعديل</button>
-                            <button type="button" onclick="openRegradeModal('${it.subId}','${it.examId}')" class="col-span-2 sm:col-span-1 py-2 px-3 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-lg text-xs transition mt-3 sm:mt-4">إعادة تصحيح الأسئلة</button>
-                        </div>
+                        <button type="button" onclick="openRegradeModal('${it.subId}','${it.examId}')" class="py-2 px-4 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-xl text-xs transition">إعادة تصحيح الأسئلة</button>
                     </div>
                 `).join("");
 
@@ -1848,6 +1841,8 @@
                 const questions = toArray(exam.questions);
 
                 const studentAnswers = {};
+                const mcqScores = {};
+                const questionGrades = {};
                 let mcqScore = 0;
                 let totalMcqPossible = 0;
                 let totalPossible = 0;
@@ -1860,9 +1855,11 @@
                         const selected = document.querySelector(`input[name="q_${idx}"]:checked`);
                         const val = selected ? toNum(selected.value, -1) : null;
                         studentAnswers[idx] = val;
-                        if (val !== null && keys[idx] && val === toNum(keys[idx].correctIndex, -1)) {
-                            mcqScore += deg;
-                        }
+                        const isRight = val !== null && keys[idx] && val === toNum(keys[idx].correctIndex, -1);
+                        const earned = isRight ? deg : 0;
+                        mcqScores[idx] = earned;
+                        questionGrades[idx] = isRight ? "correct" : "wrong";
+                        mcqScore += earned;
                     } else {
                         const area = document.querySelector(`textarea[name="q_${idx}"]`);
                         studentAnswers[idx] = area ? area.value : "";
@@ -1879,13 +1876,14 @@
                     questionsSnapshot: questions,
                     answerKeysSnapshot: keys,
                     mcqScore,
+                    mcqScores,
+                    questionGrades,
                     totalMcqPossible,
                     totalPossible,
                     essayGraded: false,
                     essayScores: {},
                     essayFeedbacks: {},
                     essayScore: 0,
-                    feedback: "",
                     status: "في انتظار التصحيح",
                     submittedAt: new Date().toISOString()
                 });
@@ -1939,10 +1937,6 @@
 
             const { totalPossible, finalScore, pct, correct, wrong } = computeSubmissionStats(sub, exam, effectiveKeys);
 
-            const generalNoteHtml = sub.feedback
-                ? `<div class="p-3.5 bg-sky-50 border border-sky-200 rounded-2xl text-xs font-bold text-sky-950">ملاحظة عامة من الأدمن: ${escapeHtml(sub.feedback)}</div>`
-                : "";
-
             const summaryHtml = `
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 glass-card p-4 rounded-[24px] text-center">
                     <div class="p-3 bg-orange-50 border border-orange-100 rounded-xl"><div class="text-xs text-orange-800">النسبة المئوية</div><div class="text-lg font-black text-orange-700">${pct}%</div></div>
@@ -1951,7 +1945,6 @@
                     <div class="p-3 bg-sky-50 border border-sky-100 rounded-xl"><div class="text-xs text-sky-800">درجة الطالب</div><div class="text-lg font-black text-sky-800">${finalScore}</div></div>
                     <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl col-span-2 sm:col-span-1"><div class="text-xs text-slate-700">الدرجة الكلية</div><div class="text-lg font-black text-slate-900">${totalPossible}</div></div>
                 </div>
-                ${generalNoteHtml}
             `;
 
             if (!questions.length) {
@@ -1968,6 +1961,7 @@
                 const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
                 const keyObj = effectiveKeys?.[idx] ?? effectiveKeys?.[String(idx)];
                 const maxDeg = Math.max(0, toNum(q.degree));
+                const manualStatus = sub.questionGrades?.[idx] ?? sub.questionGrades?.[String(idx)];
                 let badgeHtml = "";
                 let bodyHtml = "";
 
@@ -1976,15 +1970,26 @@
                     const correctIdx = hasKey ? toNum(keyObj.correctIndex, -1) : -1;
                     const answered = ans !== null && ans !== undefined && ans !== "";
                     const studentIdx = answered ? toNum(ans, -2) : -2;
-                    const ok = hasKey && answered && studentIdx === correctIdx;
-                    const qEarned = ok ? maxDeg : 0;
+                    const autoOk = hasKey && answered && studentIdx === correctIdx;
+                    const savedMcq = sub.mcqScores?.[idx] ?? sub.mcqScores?.[String(idx)];
+                    const qEarned = savedMcq !== undefined
+                        ? Math.min(maxDeg, Math.max(0, toNum(savedMcq)))
+                        : (autoOk ? maxDeg : 0);
+                    const ok = manualStatus === "correct"
+                        ? true
+                        : (manualStatus === "wrong" ? false : (manualStatus === "half" ? qEarned > 0 : autoOk));
                     const explanation = keyObj ? keyObj.explanation : "";
                     const qNote = sub.essayFeedbacks?.[idx] ?? sub.essayFeedbacks?.[String(idx)] ?? "";
 
-                    badgeHtml = hasKey
-                        ? `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${ok ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${ok ? "صحيح ✓" : (answered ? "خطأ ✗" : "لم يجب")}</span>
-                           <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-900">${qEarned} / ${maxDeg}</span>`
-                        : `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-amber-100 text-amber-900">مفتاح الإجابة غير متاح</span>`;
+                    const statusText = manualStatus === "half"
+                        ? "جزئي"
+                        : (ok ? "صحيح ✓" : (answered || manualStatus === "wrong" ? "خطأ ✗" : "لم يجب"));
+                    const statusCls = manualStatus === "half"
+                        ? "bg-amber-100 text-amber-900"
+                        : (ok ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800");
+
+                    badgeHtml = `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${statusCls}">${statusText}</span>
+                                 <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-900">${qEarned} / ${maxDeg}</span>`;
 
                     const opts = toArray(q.options).map((opt, oIdx) => {
                         let cls = "bg-slate-50/70 border-slate-200 text-slate-900";
@@ -1992,7 +1997,7 @@
                         if (hasKey && oIdx === correctIdx) {
                             cls = "bg-emerald-50 border-emerald-400 text-emerald-950 font-bold";
                             tag = oIdx === studentIdx ? " (إجابتك الصحيحة ✓)" : " (الإجابة الصحيحة ✓)";
-                        } else if (hasKey && oIdx === studentIdx && !ok) {
+                        } else if (hasKey && oIdx === studentIdx && !autoOk) {
                             cls = "bg-rose-50 border-rose-400 text-rose-950 font-bold";
                             tag = " (إجابتك ✗)";
                         } else if (!hasKey && oIdx === studentIdx) {
@@ -2020,8 +2025,16 @@
                     `;
                 } else {
                     const eScore = sub.essayScores?.[idx] ?? sub.essayScores?.[String(idx)] ?? 0;
-                    const eFeedback = (sub.essayFeedbacks?.[idx] ?? sub.essayFeedbacks?.[String(idx)]) || sub.feedback || "لا توجد ملاحظات";
-                    badgeHtml = `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-900">${eScore} / ${maxDeg}</span>`;
+                    const eFeedback = (sub.essayFeedbacks?.[idx] ?? sub.essayFeedbacks?.[String(idx)]) || "لا توجد ملاحظات";
+                    const statusText = manualStatus === "correct"
+                        ? "صحيح ✓"
+                        : (manualStatus === "wrong" ? "خطأ ✗" : (manualStatus === "half" ? "جزئي" : `${eScore} / ${maxDeg}`));
+                    const statusCls = manualStatus === "correct"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : (manualStatus === "wrong" ? "bg-rose-100 text-rose-800" : "bg-indigo-100 text-indigo-900");
+
+                    badgeHtml = `<span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${statusCls}">${statusText}</span>
+                                 <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-900">${eScore} / ${maxDeg}</span>`;
                     bodyHtml = `
                         <div class="space-y-2.5">
                             <p class="text-xs text-slate-900 bg-slate-50 p-3.5 rounded-xl border border-slate-200"><b>إجابتك المقالية:</b> ${escapeHtml(ans || "لم يجب")}</p>
@@ -2193,8 +2206,10 @@
             const effectiveKeys = getSubmissionKeys(sub, keys);
             const answers = sub.studentAnswers || {};
 
+            const mcqScores = { ...(sub.mcqScores || {}) };
             const essayScores = {};
             const essayFeedbacks = {};
+            const questionGrades = { ...(sub.questionGrades || {}) };
             let totalEssay = 0;
             let autoMcq = 0;
             let totalPossible = 0;
@@ -2206,9 +2221,11 @@
                 if (q.type === "mcq") {
                     const ans = answers[idx] !== undefined ? answers[idx] : answers[String(idx)];
                     const keyObj = effectiveKeys?.[idx] ?? effectiveKeys?.[String(idx)];
-                    if (keyObj && ans !== null && ans !== undefined && toNum(ans, -2) === toNum(keyObj.correctIndex, -1)) {
-                        autoMcq += maxDeg;
-                    }
+                    const isRight = keyObj && ans !== null && ans !== undefined && toNum(ans, -2) === toNum(keyObj.correctIndex, -1);
+                    const earned = isRight ? maxDeg : 0;
+                    mcqScores[idx] = earned;
+                    questionGrades[idx] = isRight ? "correct" : "wrong";
+                    autoMcq += earned;
                 } else {
                     const scoreEl = document.getElementById(`grade_score_${subId}_${idx}`);
                     const fbEl = document.getElementById(`grade_feedback_${subId}_${idx}`);
@@ -2216,15 +2233,18 @@
                     const fb = fbEl ? fbEl.value.trim() : "";
                     essayScores[idx] = clamped;
                     essayFeedbacks[idx] = fb;
+                    questionGrades[idx] = clamped >= maxDeg && maxDeg > 0 ? "correct" : (clamped > 0 ? "half" : "wrong");
                     totalEssay += clamped;
                 }
             });
 
             const payload = {
                 mcqScore: autoMcq,
+                mcqScores,
                 answerKeysSnapshot: effectiveKeys,
                 essayScores,
                 essayFeedbacks,
+                questionGrades,
                 essayScore: totalEssay,
                 essayGraded: true,
                 totalPossible: totalPossible || toNum(sub.totalPossible) || toNum(sub.totalMcqPossible),
