@@ -1534,8 +1534,7 @@
                     earned,
                     totalPossible,
                     pct,
-                    graded,
-                    regradeAudit: sub.regradeAudit || null
+                    graded
                 });
             });
 
@@ -1546,7 +1545,6 @@
                         <div class="space-y-1">
                             <div class="font-bold text-slate-900">${escapeHtml(it.title)}</div>
                             <div class="text-sky-800 font-bold">${it.graded ? `الدرجة: ${it.earned} / ${it.totalPossible} (${it.pct}%)` : "في انتظار التصحيح"}</div>
-                            ${it.regradeAudit ? `<div class="text-[11px] text-emerald-700 font-bold">آخر إعادة تصحيح: ${it.regradeAudit.previousScore} ← ${it.regradeAudit.newScore}</div>` : ""}
                         </div>
                         <button type="button" onclick="openRegradeModal('${it.subId}','${it.examId}')" class="py-2 px-4 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-xl text-xs transition">إعادة تصحيح الأسئلة</button>
                     </div>
